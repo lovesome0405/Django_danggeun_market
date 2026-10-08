@@ -1,5 +1,5 @@
 # Python
---pycache--/
+__pycache__/
 *.pyc
 *.pyo
 
@@ -8,15 +8,16 @@ venv/
 .venv/
 
 # Enviroment Variables
-.Enviroment
+.env
 
 # Django
 db.sqlite3
 media/
+staticfiles/
 
 # VS code
 .vscode/
 
 # OS
 .DS_Store
-Thunbs.db
+Thumbs.db
