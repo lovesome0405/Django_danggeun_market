@@ -1,0 +1,32 @@
+{% extends 'market/commerce_base.html' %}
+{% block title %}{{ page_title }} · 폴리마켓{% endblock %}
+{% block content %}
+<div class="container commerce-content form-page-content">
+    <nav class="breadcrumbs" aria-label="현재 위치"><a href="{% url 'product_list' %}">중고거래</a><svg class="icon"><use href="#i-chevron"/></svg><span aria-current="page">{{ page_title }}</span></nav>
+    <div class="commerce-page-heading"><span class="section-kicker">PASS ON SOMETHING GOOD</span><h1>{{ page_title }}<span class="green-dot">.</span></h1><p>좋은 물건의 다음 이야기를 들려주세요.</p></div>
+    <div class="selling-layout">
+        <form method="post" enctype="multipart/form-data" class="selling-form commerce-panel">
+            {% csrf_token %}
+            <div class="form-section-title"><h2>어떤 물건인가요?</h2><span><span class="required-mark">*</span> 필수 항목</span></div>
+            {% if form.non_field_errors %}<div class="form-alert" role="alert">{{ form.non_field_errors }}</div>{% endif %}
+            {% for field in form %}
+            <div class="selling-field{% if field.errors %} has-error{% endif %}{% if field.name == 'negotiable' %} checkbox-field{% endif %}">
+                {% if field.name == 'negotiable' %}
+                    <label class="checkbox-label" for="{{ field.id_for_label }}">{{ field }}<span>{{ field.label }}<small>구매자의 가격 제안을 받을 수 있어요.</small></span></label>
+                {% else %}
+                    <label for="{{ field.id_for_label }}">{{ field.label }}{% if field.field.required %} <span class="required-mark" aria-hidden="true">*</span>{% endif %}</label>
+                    {% if field.name == 'image' %}
+                        {% if form.instance.image_url %}<div class="current-product-image"><img src="{{ form.instance.image_url }}" alt="현재 등록된 상품 사진" width="100" height="100"><span>현재 상품 사진</span></div>{% endif %}
+                        <div class="upload-field"><svg class="icon"><use href="#i-camera"/></svg><p>물건의 매력을 사진으로 보여주세요.</p>{{ field }}<small>사진 없이도 판매글을 등록할 수 있어요.</small></div>
+                    {% else %}{{ field }}{% endif %}
+                {% endif %}
+                {% if field.help_text %}<div class="field-help" id="{{ field.id_for_label }}_helptext">{{ field.help_text|safe }}</div>{% endif %}
+                {% if field.errors %}<div id="{{ field.id_for_label }}_error" role="alert">{% for error in field.errors %}<p class="field-error">{{ error }}</p>{% endfor %}</div>{% endif %}
+            </div>
+            {% endfor %}
+            <div class="selling-form-actions"><a class="button button-outline" href="{% url 'product_list' %}">목록으로</a><button type="submit" class="button button-primary">저장하기 <svg class="icon"><use href="#i-arrow"/></svg></button></div>
+        </form>
+        <aside class="selling-guide"><span class="selling-guide-icon"><svg class="icon"><use href="#i-leaf"/></svg></span><span class="section-kicker">A LITTLE GUIDE</span><h2>작은 물건에도<br>새로운 이야기를.</h2><p>다음 주인이 물건을 더 잘 알아볼 수 있도록 이렇게 소개해 보세요.</p><ol><li><strong>알아보기 쉬운 제목</strong><span>브랜드와 상품명을 함께 적어주세요.</span></li><li><strong>솔직한 물건 이야기</strong><span>사용 기간과 상태를 알려주세요.</span></li><li><strong>만나기 좋은 거래 장소</strong><span>거래할 수 있는 지역을 적어주세요.</span></li></ol><span class="guide-endnote">좋은 거래의 시작은, 좋은 소개에서.</span></aside>
+    </div>
+</div>
+{% endblock %}

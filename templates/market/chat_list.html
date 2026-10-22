@@ -1,0 +1,21 @@
+{% extends 'market/commerce_base.html' %}
+{% block title %}내 채팅 · 폴리마켓{% endblock %}
+{% block content %}
+<div class="container commerce-content conversations-content">
+    <nav class="breadcrumbs" aria-label="현재 위치"><a href="{% url 'product_list' %}">중고거래</a><svg class="icon"><use href="#i-chevron"/></svg><span aria-current="page">내 채팅</span></nav>
+    <div class="conversation-heading"><div class="commerce-page-heading"><span class="section-kicker">GOOD CONVERSATIONS, GOOD CONNECTIONS</span><h1>대화로 이어지는<br>우리의 좋은 거래<span class="green-dot">.</span></h1><p>궁금한 건 편하게 묻고, 만남은 기분 좋게 약속해요.</p></div><span class="conversation-heading-icon" aria-hidden="true"><svg class="icon"><use href="#i-message"/></svg></span></div>
+    <section class="conversations-panel commerce-panel" aria-labelledby="chat-list-title">
+        <div class="conversations-title"><h2 id="chat-list-title">내 채팅 <span>{{ rooms|length }}</span></h2><span>함께 나누는 물건 이야기</span></div>
+        {% for room in rooms %}
+        <a class="conversation-row" href="{% url 'chat_room' room.id %}">
+            <div class="conversation-thumb">{% if room.product.image_url %}<img src="{{ room.product.image_url }}" alt="{{ room.product.title }}" width="90" height="90">{% else %}<svg class="icon"><use href="#i-bag"/></svg>{% endif %}</div>
+            <div class="conversation-info"><div class="conversation-person"><strong>{% if user == room.seller %}{{ room.buyer.username }}{% else %}{{ room.seller.username }}{% endif %}</strong><span>{% if user == room.seller %}구매자{% else %}판매자{% endif %}</span></div><h3>{{ room.product.title }}</h3><p>{{ room.product.price|floatformat:'0g' }}원 <span>· {{ room.product.region }}</span></p></div>
+            <div class="conversation-trailing"><time>{{ room.created_at|date:'Y.m.d' }}</time><span>채팅방 입장 <svg class="icon"><use href="#i-chevron"/></svg></span></div>
+        </a>
+        {% empty %}
+        <div class="commerce-empty"><span class="empty-illustration"><svg class="icon"><use href="#i-message"/></svg></span><h2>아직 나눈 이야기가 없어요.</h2><p>마음에 드는 물건을 발견했다면,<br>판매자에게 첫 인사를 건네보세요.</p><a class="button button-primary" href="{% url 'product_list' %}">상품 둘러보기 <svg class="icon"><use href="#i-arrow"/></svg></a></div>
+        {% endfor %}
+    </section>
+    <a class="commerce-back-link" href="{% url 'product_list' %}"><svg class="icon"><use href="#i-arrow"/></svg>상품 목록으로 돌아가기</a>
+</div>
+{% endblock %}

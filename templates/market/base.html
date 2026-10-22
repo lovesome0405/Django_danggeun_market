@@ -1,0 +1,65 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#17875b">
+    <meta name="description" content="좋은 물건의 다음 이야기가 시작되는 곳, 폴리마켓">
+    <title>{% block title %}폴리마켓 · 일상에 새로운 쓸모를{% endblock %}</title>
+    <link rel="icon" href="{% static 'market/favicon.svg' %}" type="image/svg+xml">
+    <link rel="stylesheet" href="{% static 'market/style.css' %}">
+    {% block extra_styles %}{% endblock %}
+    <script src="{% static 'market/market.js' %}" defer></script>
+</head>
+<body class="{% block body_class %}{% endblock %}">
+{% include 'market/icons.html' %}
+<a class="skip-link" href="#main-content">본문으로 바로가기</a>
+<div class="utility-bar">
+    <div class="container utility-inner">
+        <span>다시 쓰는 즐거움, 함께 나누는 일상</span>
+        <div class="utility-links">
+            {% if user.is_authenticated %}
+                <span><strong>{{ user.first_name|default:user.username }}</strong>님, 반가워요!</span>
+                <form method="post" action="{% url 'logout' %}">{% csrf_token %}<button type="submit">로그아웃</button></form>
+            {% else %}
+                <a href="{% url 'login' %}">로그인</a><span class="separator" aria-hidden="true"></span><a href="{% url 'signup' %}">회원가입</a>
+            {% endif %}
+        </div>
+    </div>
+</div>
+<header class="site-header">
+    <div class="container header-inner">
+        <a class="brand" href="{% url 'main' %}" aria-label="폴리마켓 홈">
+            <span class="brand-mark"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M9 25V8h8a6 6 0 0 1 0 12h-3"/><path d="m9 8 5 5M22 5l2-2M26 10h3"/></svg></span>
+            <span>폴리마켓<span class="brand-dot">.</span></span>
+        </a>
+        {% block header_search %}
+        <form class="search-box" role="search" data-search-form>
+            <label class="sr-only" for="market-search">상품 검색</label>
+            <input id="market-search" type="search" placeholder="어떤 물건을 찾고 계세요?" autocomplete="off" maxlength="100">
+            <kbd aria-hidden="true">/</kbd>
+            <button type="submit" aria-label="검색"><svg class="icon"><use href="#i-search"/></svg></button>
+        </form>
+        {% endblock %}
+        <div class="header-actions">
+            {% block header_actions %}
+            <a class="icon-action" href="#products" data-favorites-link aria-label="관심 상품"><svg class="icon"><use href="#i-heart"/></svg><span>관심 상품</span><span class="favorite-count" data-favorite-count hidden>0</span></a>
+            <a class="icon-action" href="{% if user.is_authenticated %}#account-panel{% else %}{% url 'login' %}{% endif %}" aria-label="마이마켓"><svg class="icon"><use href="#i-user"/></svg><span>마이마켓</span></a>
+            {% endblock %}
+        </div>
+    </div>
+</header>
+{% block navigation %}{% endblock %}
+<main id="main-content">{% block content %}{% endblock %}</main>
+<footer class="site-footer">
+    <div class="container footer-top">
+        <div><a class="footer-brand" href="{% url 'main' %}">폴리마켓<span>.</span></a><p>물건에 새로운 쓸모를, 일상에 작은 즐거움을.</p></div>
+        <div class="footer-note"><span>POLY MARKET</span><p>우리의 일상을 연결하는 중고거래 프로젝트</p></div>
+    </div>
+    <div class="container footer-bottom"><span>© Poly Market. Made for a better second life.</span><span>함께 쓰면, 더 오래 좋은 것들 <svg class="icon"><use href="#i-leaf"/></svg></span></div>
+</footer>
+<div class="toast" role="status" aria-live="polite" data-toast hidden></div>
+{% block overlays %}{% endblock %}
+</body>
+</html>

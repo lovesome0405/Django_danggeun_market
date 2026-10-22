@@ -1,77 +1,53 @@
-<!DOCTYPE html>
-<html lang="ko">
-
-<head>
-
-    <meta charset="UTF-8">
-
-    <title>
-        Danggeun Market
-    </title>
-
-</head>
-
-
-<body>
-
-
-<h1>
-    Poly Market
-</h1>
-
-
-<p>
-    Django로 만드는 중고거래 플랫폼입니다.
-</p>
-
-
-<hr>
-
-
-{% if user.is_authenticated %}
-
-
-    <p>
-        {{ user.first_name }}님 환영합니다.
-    </p>
-
-
-    <p>
-        아이디:
-        {{ user.username }}
-    </p>
-
-
-    <form
-        method="post"
-        action="{% url 'logout' %}"
-    >
-
-        {% csrf_token %}
-
-        <button type="submit">
-            로그아웃
-        </button>
-
-    </form>
-
-
-{% else %}
-
-
-    <a href="{% url 'login' %}">
-        로그인
-    </a>
-
-
-    <a href="{% url 'signup' %}">
-        회원가입
-    </a>
-
-
-{% endif %}
-
-
-</body>
-
-</html>
+{% extends 'market/base.html' %}
+{% load static %}
+{% block navigation %}
+<nav class="market-nav" aria-label="메인 메뉴"><div class="container nav-inner">
+    <a class="all-category" href="#categories"><svg class="icon"><use href="#i-grid"/></svg>전체 카테고리</a>
+    <a class="nav-link active" href="{% url 'product_list' %}">중고거래</a><a class="nav-link" href="#products" data-favorites-link>관심 상품</a><a class="nav-link" href="#trade-guide">거래 가이드</a>
+    <a class="sell-button" href="{% url 'product_create' %}"><svg class="icon"><use href="#i-plus"/></svg>판매하기</a>
+</div></nav>
+{% endblock %}
+{% block content %}
+<div class="container home-content">
+    {% if user.is_authenticated %}<section class="account-panel" id="account-panel" aria-label="내 계정"><span><strong>{{ user.first_name|default:user.username }}</strong>님, 오늘은 어떤 발견을 해볼까요?</span><span class="account-id">아이디 {{ user.username }}</span></section>{% endif %}
+    <section class="hero" aria-labelledby="hero-title">
+        <div class="hero-copy"><span class="eyebrow"><span></span> GOOD THINGS, SECOND STORIES</span><h1 id="hero-title">누군가의 좋은 물건,<br>나의 새로운 <span>발견.</span></h1><p>취향에 꼭 맞는 물건을 만나는 즐거움.<br>폴리마켓에서 다음 이야기를 시작해 보세요.</p><a class="button button-dark" href="#products" data-browse-all>오늘의 발견 둘러보기 <svg class="icon"><use href="#i-arrow"/></svg></a></div>
+        <div class="hero-art" aria-hidden="true"><div class="hero-orbit"></div><span class="hero-spark spark-one">✳</span><span class="hero-spark spark-two">✧</span><div class="floating-label label-top"><span class="mini-dot"></span>다시 만나서, 더 좋은</div><div class="hero-photo photo-back"><img src="{% static 'market/images/camera.jpg' %}" alt="" width="340" height="340"><span>오래 담고 싶은 순간들 <svg class="icon"><use href="#i-camera"/></svg></span></div><div class="hero-photo photo-front"><img src="{% static 'market/images/headphones.jpg' %}" alt="" width="340" height="340"><span>나만의 취향을 찾았어요 <svg class="icon"><use href="#i-heart"/></svg></span></div><div class="floating-label label-bottom"><svg class="icon"><use href="#i-leaf"/></svg>좋은 물건은, 계속 좋으니까.</div></div>
+        <span class="hero-edition">THE SECOND LIFE COLLECTION — 01</span>
+    </section>
+    <section class="category-section" id="categories" aria-labelledby="category-title">
+        <div class="section-heading compact"><h2 id="category-title">어떤 취향을 찾으세요?</h2><span>카테고리로 가볍게 둘러보세요</span></div>
+        <div class="category-grid">
+            <button class="category-item" type="button" data-category="디지털·가전" aria-pressed="false"><span><svg class="icon"><use href="#i-laptop"/></svg></span>디지털·가전</button>
+            <button class="category-item" type="button" data-category="패션·잡화" aria-pressed="false"><span><svg class="icon"><use href="#i-shirt"/></svg></span>패션·잡화</button>
+            <button class="category-item" type="button" data-category="가구·인테리어" aria-pressed="false"><span><svg class="icon"><use href="#i-chair"/></svg></span>가구·인테리어</button>
+            <button class="category-item" type="button" data-category="취미·카메라" aria-pressed="false"><span><svg class="icon"><use href="#i-camera"/></svg></span>취미·카메라</button>
+            <button class="category-item" type="button" data-category="스포츠·레저" aria-pressed="false"><span><svg class="icon"><use href="#i-ball"/></svg></span>스포츠·레저</button>
+            <button class="category-item" type="button" data-category="도서·문구" aria-pressed="false"><span><svg class="icon"><use href="#i-book"/></svg></span>도서·문구</button>
+            <button class="category-item" type="button" data-category="생활·주방" aria-pressed="false"><span><svg class="icon"><use href="#i-cup"/></svg></span>생활·주방</button>
+            <button class="category-item" type="button" data-category="나눔" aria-pressed="false"><span><svg class="icon"><use href="#i-gift"/></svg></span>따뜻한 나눔</button>
+        </div>
+    </section>
+    <section class="products-section" id="products" aria-labelledby="products-title">
+        <div class="section-heading"><div><div class="section-kicker">FIND YOUR NEXT FAVORITE</div><h2 id="products-title">오늘, 이런 발견 어때요<span class="green-dot">.</span></h2><p>새 주인을 기다리는, 여전히 좋은 물건들</p></div><span class="sample-label">둘러보기용 샘플 상품</span></div>
+        <div class="product-toolbar"><div class="filter-tabs" role="group" aria-label="상품 보기"><button type="button" class="filter-tab active" data-filter="all" aria-pressed="true">전체 보기</button><button type="button" class="filter-tab" data-filter="디지털·가전" aria-pressed="false">디지털·가전</button><button type="button" class="filter-tab" data-filter="가구·인테리어" aria-pressed="false">가구·인테리어</button><button type="button" class="filter-tab" data-filter="favorites" aria-pressed="false">관심 상품 <span data-favorite-count>0</span></button></div><label class="sort-control"><span class="sr-only">상품 정렬</span><select data-sort><option value="recommended">추천순</option><option value="price-low">낮은 가격순</option><option value="price-high">높은 가격순</option></select></label></div>
+        <p class="results-status sr-only" data-results-status aria-live="polite" aria-atomic="true"></p>
+        <div class="product-grid" data-product-grid>
+            {% include 'market/product_card.html' with key='headphones' image='market/images/headphones.jpg' title='매일의 플레이리스트를 위한 헤드폰' price='85,000' amount='85000' category='디지털·가전' location='서울 성수동' time='10분 전' badge='인기' color='yellow' %}
+            {% include 'market/product_card.html' with key='camera' image='market/images/camera.jpg' title='함께 여행했던 캐논 DSLR 카메라' price='320,000' amount='320000' category='취미·카메라' location='서울 연남동' time='25분 전' badge='상태 좋아요' color='gray' %}
+            {% include 'market/product_card.html' with key='chair' image='market/images/chair.jpg' title='공간을 포근하게, 패브릭 라운지 체어' price='65,000' amount='65000' category='가구·인테리어' location='경기 분당' time='40분 전' badge='직거래' color='beige' %}
+            {% include 'market/product_card.html' with key='sneakers' image='market/images/sneakers.jpg' title='가볍게 신기 좋은 나이키 운동화 270' price='45,000' amount='45000' category='패션·잡화' location='서울 망원동' time='1시간 전' badge='상태 좋아요' color='pink' %}
+            {% include 'market/product_card.html' with key='laptop' image='market/images/laptop.jpg' title='새로운 시작을 함께할 맥북 프로' price='620,000' amount='620000' category='디지털·가전' location='서울 역삼동' time='1시간 전' badge='인기' color='gray' %}
+            {% include 'market/product_card.html' with key='lamp' image='market/images/lamp.jpg' title='책상 위 작은 분위기, 테이블 조명' price='28,000' amount='28000' category='가구·인테리어' location='인천 송도동' time='2시간 전' badge='직거래' color='beige' %}
+            {% include 'market/product_card.html' with key='watch' image='market/images/watch.jpg' title='오래 두고 차기 좋은 클래식 손목시계' price='55,000' amount='55000' category='패션·잡화' location='서울 잠실동' time='2시간 전' badge='상태 좋아요' color='gray' %}
+            {% include 'market/product_card.html' with key='coffee' image='market/images/coffee.jpg' title='홈카페를 완성하는 커피잔 세트' price='18,000' amount='18000' category='생활·주방' location='경기 수원' time='3시간 전' badge='직거래' color='beige' %}
+        </div>
+        <div class="empty-state" data-empty-state hidden><span><svg class="icon"><use href="#i-search"/></svg></span><h3 data-empty-title>아직 만나지 못한 물건이에요</h3><p data-empty-description>다른 검색어나 카테고리로 새로운 발견을 해보세요.</p><button class="button button-outline" type="button" data-reset-filters>전체 상품 둘러보기</button></div>
+        <div class="sample-note"><span class="mini-dot"></span>상품 목록은 화면 미리보기를 위한 예시입니다. 실제 거래는 이루어지지 않아요.</div>
+    </section>
+    <section class="trade-guide" id="trade-guide" aria-labelledby="guide-title"><div class="guide-icon"><svg class="icon"><use href="#i-shield"/></svg></div><div><span class="section-kicker">BETTER TOGETHER</span><h2 id="guide-title">좋은 거래는, 작은 확인에서 시작해요.</h2><p>물건의 상태는 꼼꼼히 확인하고, 직거래는 밝고 사람이 많은 곳에서 만나요.</p></div><span class="guide-decoration" aria-hidden="true">✓</span></section>
+</div>
+{% endblock %}
+{% block overlays %}
+<dialog class="product-dialog" data-product-dialog aria-labelledby="dialog-title"><button type="button" class="dialog-close" data-dialog-close aria-label="닫기"><svg class="icon"><use href="#i-close"/></svg></button><img class="dialog-image" data-dialog-image alt=""><div class="dialog-content"><span class="sample-label">샘플 상품 미리보기</span><p class="dialog-category" data-dialog-category></p><h2 id="dialog-title"></h2><p class="dialog-price" data-dialog-price></p><p class="dialog-location" data-dialog-location></p><div class="dialog-notice"><svg class="icon"><use href="#i-leaf"/></svg><p>좋은 물건의 다음 이야기를 상상해 보세요.<br>디자인을 위한 샘플로, 구매·채팅은 제공되지 않아요.</p></div><button class="button button-primary" type="button" data-dialog-favorite><svg class="icon"><use href="#i-heart"/></svg><span>관심 상품에 담기</span></button></div></dialog>
+{% endblock %}

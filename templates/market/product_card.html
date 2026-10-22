@@ -1,0 +1,5 @@
+{% load static %}
+<article class="product-card" data-product data-key="{{ key }}" data-title="{{ title }}" data-price="{{ amount }}" data-category-name="{{ category }}" data-location="{{ location }}">
+    <div class="product-visual {{ color }}"><button class="product-preview" type="button" data-preview aria-label="{{ title }} 미리보기"><img src="{% static image %}" alt="{{ title }}" width="600" height="600" loading="lazy"></button><span class="product-badge{% if badge == '인기' %} badge-popular{% endif %}">{{ badge }}</span><button type="button" class="favorite-button" data-favorite aria-label="{{ title }} 관심 상품에 담기" aria-pressed="false"><svg class="icon"><use href="#i-heart"/></svg></button></div>
+    <div class="product-info"><span class="product-category">{{ category }}</span><h3><button type="button" data-preview>{{ title }}</button></h3><p class="product-price">{{ price }}<span>원</span></p><div class="product-meta"><span><svg class="icon"><use href="#i-pin"/></svg>{{ location }}</span><span>{{ time }}</span></div></div>
+</article>

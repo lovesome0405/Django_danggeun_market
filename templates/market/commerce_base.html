@@ -1,0 +1,22 @@
+{% extends 'market/base.html' %}
+{% load static %}
+
+{% block extra_styles %}<link rel="stylesheet" href="{% static 'market/commerce.css' %}">{% endblock %}
+{% block body_class %}commerce-page{% endblock %}
+{% block header_search %}
+<div class="commerce-header-caption"><svg class="icon"><use href="#i-leaf"/></svg>일상에 새로운 쓸모를.</div>
+{% endblock %}
+{% block header_actions %}
+<a class="icon-action" href="{% url 'product_list' %}" aria-label="상품 목록"><svg class="icon"><use href="#i-bag"/></svg><span>상품 둘러보기</span></a>
+<a class="icon-action" href="{% url 'chat_list' %}" aria-label="내 채팅"><svg class="icon"><use href="#i-message"/></svg><span>내 채팅</span></a>
+{% endblock %}
+{% block navigation %}
+<nav class="market-nav" aria-label="메인 메뉴">
+    <div class="container nav-inner">
+        <a class="all-category" href="{% url 'main' %}" aria-label="폴리마켓 홈"><svg class="icon"><use href="#i-grid"/></svg>폴리마켓 홈</a>
+        <a class="nav-link{% if request.resolver_match.url_name != 'chat_list' and request.resolver_match.url_name != 'chat_room' %} active{% endif %}" href="{% url 'product_list' %}">중고거래</a>
+        <a class="nav-link{% if request.resolver_match.url_name == 'chat_list' or request.resolver_match.url_name == 'chat_room' %} active{% endif %}" href="{% url 'chat_list' %}">내 채팅</a>
+        <a class="sell-button" href="{% url 'product_create' %}"><svg class="icon"><use href="#i-plus"/></svg>판매하기</a>
+    </div>
+</nav>
+{% endblock %}

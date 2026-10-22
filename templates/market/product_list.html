@@ -1,0 +1,34 @@
+{% extends 'market/commerce_base.html' %}
+{% block title %}중고거래 · 폴리마켓{% endblock %}
+{% block content %}
+<div class="container commerce-content">
+    <nav class="breadcrumbs" aria-label="현재 위치"><a href="{% url 'main' %}">홈</a><svg class="icon"><use href="#i-chevron"/></svg><span aria-current="page">중고거래</span></nav>
+    <section class="listing-intro">
+        <div><span class="section-kicker">GOOD THINGS, NEW BEGINNINGS</span><h1>아직 좋은 물건,<br>새로운 주인을 기다려요<span>.</span></h1><p>누군가의 일상에서, 당신의 새로운 발견으로.</p></div>
+        <div class="listing-intro-art" aria-hidden="true"><span class="intro-orbit"></span><svg class="icon"><use href="#i-bag"/></svg><span class="intro-spark">✳</span><span class="intro-label">좋은 물건은, 계속 좋으니까.</span></div>
+    </section>
+    <section class="live-listings" aria-labelledby="listing-title">
+        <div class="commerce-section-heading"><div><span class="section-kicker">THE SECOND LIFE COLLECTION</span><h2 id="listing-title">우리 이웃의 새로운 발견<span class="green-dot">.</span></h2></div><span class="listing-count">전체 <strong>{{ products|length }}</strong></span></div>
+        <div class="product-grid live-product-grid">
+            {% for product in products %}
+            <article class="live-product-card">
+                <a class="live-product-image" href="{% url 'product_detail' product.id %}" aria-label="{{ product.title }} 상세 보기">
+                    {% if product.image_url %}<img src="{{ product.image_url }}" alt="{{ product.title }}" width="600" height="600" loading="lazy">{% else %}<span class="product-image-placeholder"><svg class="icon"><use href="#i-bag"/></svg><span>새로운 쓸모를 기다려요</span></span>{% endif %}
+                    {% if product.negotiable %}<span class="product-badge badge-popular">가격 제안 가능</span>{% endif %}
+                </a>
+                <div class="product-info">
+                    <span class="product-category">{{ product.seller.username }}</span>
+                    <h3><a href="{% url 'product_detail' product.id %}">{{ product.title }}</a></h3>
+                    <p class="product-price">{{ product.price|floatformat:'0g' }}<span>원</span></p>
+                    <div class="product-meta"><span><svg class="icon"><use href="#i-pin"/></svg>{{ product.region }}</span><span>{{ product.created_at|date:'m.d' }}</span></div>
+                    <div class="listing-stats"><span><svg class="icon"><use href="#i-eye"/></svg><span class="sr-only">조회 </span>{{ product.view_count }}</span><span><svg class="icon"><use href="#i-heart"/></svg><span class="sr-only">찜 </span>{{ product.wish_count }}</span><span><svg class="icon"><use href="#i-message"/></svg><span class="sr-only">채팅 </span>{{ product.chat_count }}</span></div>
+                </div>
+            </article>
+            {% empty %}
+            <div class="commerce-empty"><span class="empty-illustration"><svg class="icon"><use href="#i-bag"/></svg></span><span class="section-kicker">EVERY STORY STARTS SOMEWHERE</span><h2>첫 번째 발견을 기다리고 있어요.</h2><p>아직 등록된 상품이 없어요.<br>당신의 좋은 물건으로 새로운 이야기를 시작해 보세요.</p><a class="button button-primary" href="{% url 'product_create' %}">첫 물건 소개하기 <svg class="icon"><use href="#i-plus"/></svg></a></div>
+            {% endfor %}
+        </div>
+    </section>
+    <aside class="commerce-bottom-note"><svg class="icon"><use href="#i-leaf"/></svg><span>물건에 새로운 쓸모를, 일상에 작은 즐거움을.</span><a href="{% url 'chat_list' %}">내 채팅 보기 <svg class="icon"><use href="#i-arrow"/></svg></a></aside>
+</div>
+{% endblock %}

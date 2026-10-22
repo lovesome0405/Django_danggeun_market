@@ -1,0 +1,122 @@
+{% extends 'market/commerce_base.html' %}
+{% block title %}{{ room.product.title }} 채팅 · 폴리마켓{% endblock %}
+{% block content %}
+<div class="container commerce-content chat-page-content">
+    <nav class="breadcrumbs" aria-label="현재 위치"><a href="{% url 'chat_list' %}">내 채팅</a><svg class="icon"><use href="#i-chevron"/></svg><span aria-current="page">{{ room.product.title|truncatechars:28 }}</span></nav>
+    <div class="chat-room-layout">
+        <section class="chat-panel commerce-panel" aria-label="상품 거래 대화">
+            <header class="chat-panel-heading"><a class="chat-back-button" href="{% url 'chat_list' %}" aria-label="채팅 목록"><svg class="icon"><use href="#i-chevron"/></svg></a><span class="user-avatar">{% if user == room.seller %}{{ room.buyer.username|slice:':1'|upper }}{% else %}{{ room.seller.username|slice:':1'|upper }}{% endif %}</span><div><h1>{% if user == room.seller %}{{ room.buyer.username }}{% else %}{{ room.seller.username }}{% endif %}</h1><p>{{ room.product.title }}</p></div><span class="chat-type-tag">1:1 채팅</span></header>
+            <div class="chat-date-label"><span>{{ room.created_at|date:'Y년 m월 d일' }}</span></div>
+            <div id="chat-log" class="chat-log" role="log" aria-live="polite" aria-label="채팅 메시지">
+                {% for message in chat_messages %}
+                <div><strong>{{ message.sender.username }}</strong> : {{ message.content }} <small>{{ message.created_at|date:'H:i' }}</small></div>
+                {% endfor %}
+            </div>
+            <div class="chat-composer"><label class="sr-only" for="chat-message-input">메시지</label><input id="chat-message-input" type="text" placeholder="메시지를 입력하세요."><button id="chat-message-submit" type="button" class="button button-primary"><span>전송</span><svg class="icon"><use href="#i-arrow"/></svg></button></div>
+        </section>
+        <aside class="chat-product-panel commerce-panel"><span class="section-kicker">ABOUT THIS GOOD FIND</span><h2>이 물건에 대한 대화예요.</h2><a class="chat-product-image" href="{% url 'product_detail' room.product.id %}">{% if room.product.image_url %}<img src="{{ room.product.image_url }}" alt="{{ room.product.title }}" width="400" height="400">{% else %}<span class="product-image-placeholder"><svg class="icon"><use href="#i-bag"/></svg></span>{% endif %}</a><h3>{{ room.product.title }}</h3><p class="chat-product-price">{{ room.product.price|floatformat:'0g' }}<span>원</span></p><p class="chat-product-region"><svg class="icon"><use href="#i-pin"/></svg>{{ room.product.region }}</p><dl class="chat-participants"><div><dt>판매자</dt><dd>{{ room.seller.username }}</dd></div><div><dt>구매자</dt><dd>{{ room.buyer.username }}</dd></div></dl><a class="button button-outline" href="{% url 'product_detail' room.product.id %}">상품 자세히 보기 <svg class="icon"><use href="#i-arrow"/></svg></a></aside>
+    </div>
+</div>
+<script>
+
+const roomId = "{{ room.id }}";
+
+const protocol =
+    window.location.protocol === "https:"
+        ? "wss"
+        : "ws";
+
+const chatSocket = new WebSocket(
+    `${protocol}://${window.location.host}/ws/chat/${roomId}/`
+);
+
+const chatLog =
+    document.getElementById("chat-log");
+
+const messageInput =
+    document.getElementById(
+        "chat-message-input"
+    );
+
+const sendButton =
+    document.getElementById(
+        "chat-message-submit"
+    );
+
+
+chatSocket.onmessage = function(event) {
+
+    const data =
+        JSON.parse(event.data);
+
+    const line =
+        document.createElement("div");
+
+    const name =
+        document.createElement("strong");
+
+    name.textContent =
+        data.username;
+
+    const text =
+        document.createTextNode(
+            " : "
+            + data.message
+            + " "
+        );
+
+    const time =
+        document.createElement("small");
+
+    time.textContent =
+        data.created_at;
+
+    line.appendChild(name);
+    line.appendChild(text);
+    line.appendChild(time);
+
+    chatLog.appendChild(line);
+
+    chatLog.scrollTop =
+        chatLog.scrollHeight;
+};
+
+
+function sendMessage() {
+
+    const message =
+        messageInput.value.trim();
+
+    if (!message) {
+        return;
+    }
+
+    chatSocket.send(
+        JSON.stringify({
+            "message": message
+        })
+    );
+
+    messageInput.value = "";
+}
+
+
+sendButton.addEventListener(
+    "click",
+    sendMessage
+);
+
+
+messageInput.addEventListener(
+    "keydown",
+    function(event) {
+
+        if (event.key === "Enter") {
+            sendMessage();
+        }
+
+    }
+);
+
+</script>
+{% endblock %}
