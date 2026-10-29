@@ -1,0 +1,161 @@
+.auth-container {
+  width: 400px;
+  max-width: calc(100% - 40px);
+  margin: 60px auto 75px;
+}
+.auth-brand {
+  display: flex;
+  justify-content: center;
+  margin-bottom: 24px;
+}
+.auth-brand > .carrot-logo {
+  width: 41px;
+  height: 56px;
+}
+.auth-container > h1 {
+  font-size: 29px;
+  line-height: 1.5;
+  letter-spacing: -0.8px;
+  font-weight: 750;
+  text-align: center;
+}
+.auth-description {
+  font-size: 14px;
+  color: #969fa9;
+  line-height: 1.8;
+  text-align: center;
+  margin-top: 12px;
+}
+.auth-form {
+  margin-top: 33px;
+}
+.auth-form > .button {
+  min-height: 47px;
+  font-size: 15px;
+  margin-top: 8px;
+}
+.auth-form .form-field {
+  margin-bottom: 22px;
+}
+.auth-form .form-field > label {
+  font-size: 13px;
+  font-weight: 650;
+}
+.auth-form .form-field input:not([type="checkbox"]) {
+  font-size: 14px;
+  height: 47px;
+}
+.auth-form .field-help {
+  font-size: 11px;
+  color: #a0a6ae;
+  line-height: 1.8;
+}
+.password-input {
+  position: relative;
+}
+.password-input > input {
+  padding-right: 45px !important;
+}
+.password-input > button {
+  position: absolute;
+  right: 9px;
+  top: 11px;
+  padding: 3px;
+  color: #a2aab4;
+  display: flex;
+}
+.password-input > button[aria-pressed="true"] {
+  color: var(--orange);
+}
+.password-input > button > .icon {
+  width: 19px;
+  height: 19px;
+}
+.auth-switch {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 7px;
+  font-size: 13px;
+  color: #989fa9;
+  margin-top: 24px;
+}
+.auth-switch > a {
+  font-weight: 650;
+  color: var(--text);
+}
+.auth-clone {
+  margin-top: 31px;
+  border-top: 1px solid var(--line);
+  padding-top: 20px;
+  text-align: center;
+  font-size: 11px;
+  color: #b0b5bd;
+}
+.signup-container {
+  width: 440px;
+  margin-top: 43px;
+}
+.signup-container > .auth-brand {
+  margin-bottom: 18px;
+}
+.signup-container .form-field {
+  margin-bottom: 23px;
+}
+.signup-container .field-help {
+  font-size: 11px;
+}
+.auth-page .site-footer {
+  border-top: 1px solid #f0f1f3;
+  padding-top: 35px;
+}
+.auth-page .header-navigation {
+  display: none !important;
+}
+@media (max-width: 600px) {
+  .auth-container {
+    margin-top: 30px;
+    margin-bottom: 45px;
+    max-width: calc(100% - 40px);
+  }
+  .auth-container > h1 {
+    font-size: 27px;
+  }
+  .auth-brand {
+    margin-bottom: 20px;
+  }
+  .auth-brand > .carrot-logo {
+    width: 35px;
+    height: 49px;
+  }
+  .auth-description {
+    font-size: 12px;
+  }
+  .auth-form {
+    margin-top: 27px;
+  }
+  .auth-form .form-field {
+    margin-bottom: 20px;
+  }
+  .auth-form .form-field input:not([type="checkbox"]) {
+    font-size: 16px;
+  }
+  .auth-form > .button {
+    font-size: 14px;
+  }
+  .auth-switch {
+    font-size: 12px;
+  }
+  .auth-clone {
+    font-size: 10px;
+  }
+  .signup-container {
+    margin-top: 28px;
+  }
+  .auth-page .site-header {
+    padding-bottom: 18px;
+  }
+  .auth-page .site-footer {
+    padding-top: 29px;
+  }
+}

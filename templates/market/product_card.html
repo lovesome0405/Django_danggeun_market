@@ -1,5 +1,39 @@
-{% load static %}
-<article class="product-card" data-product data-key="{{ key }}" data-title="{{ title }}" data-price="{{ amount }}" data-category-name="{{ category }}" data-location="{{ location }}">
-    <div class="product-visual {{ color }}"><button class="product-preview" type="button" data-preview aria-label="{{ title }} 미리보기"><img src="{% static image %}" alt="{{ title }}" width="600" height="600" loading="lazy"></button><span class="product-badge{% if badge == '인기' %} badge-popular{% endif %}">{{ badge }}</span><button type="button" class="favorite-button" data-favorite aria-label="{{ title }} 관심 상품에 담기" aria-pressed="false"><svg class="icon"><use href="#i-heart"/></svg></button></div>
-    <div class="product-info"><span class="product-category">{{ category }}</span><h3><button type="button" data-preview>{{ title }}</button></h3><p class="product-price">{{ price }}<span>원</span></p><div class="product-meta"><span><svg class="icon"><use href="#i-pin"/></svg>{{ location }}</span><span>{{ time }}</span></div></div>
+<article class="product-card"><a class="product-photo" href="{% url 'product_detail' product.id %}">
+    {% if product.image_url %}
+        <img src="{{ product.image_url }}"
+             alt="{{ product.title }}"
+             width="400"
+             height="400"
+             loading="lazy">
+    {% else %}
+        <span class="photo-placeholder">
+            <svg class="icon">
+                <use href="#icon-image" />
+            </svg>
+            <span class="sr-only">등록된 사진이 없어요</span></span>
+        {% endif %}
+    </a>
+    <h3>
+        <a href="{% url 'product_detail' product.id %}">{{ product.title }}</a>
+    </h3>
+    <p class="card-price">
+        {% if product.price == 0 %}
+            나눔
+        {% else %}
+            {{ product.price|floatformat:'0g' }}원
+        {% endif %}
+    </p>
+    <p class="card-location">{{ product.region }} · {{ product.created_at|timesince }} 전</p>
+    <div class="card-bottom">
+        {% if product.negotiable %}<span class="negotiable-badge">가격 제안 가능</span>{% endif %}
+        <span class="card-counts"><span>
+            <svg class="icon">
+                <use href="#icon-heart" />
+            </svg>
+            {{ product.wish_count }}</span><span>
+            <svg class="icon">
+                <use href="#icon-chat" />
+            </svg>
+        {{ product.chat_count }}</span></span>
+    </div>
 </article>

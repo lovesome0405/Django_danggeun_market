@@ -1,34 +1,254 @@
-{% extends 'market/commerce_base.html' %}
-{% block title %}중고거래 · 폴리마켓{% endblock %}
+{% extends 'market/base.html' %}
+{% load static %}
+{% block title %}중고거래 검색 · 당근 UI 클론{% endblock %}
+{% block extra_css %}
+    <link rel="stylesheet" href="{% static 'market/css/product.css' %}">
+{% endblock %}
 {% block content %}
-<div class="container commerce-content">
-    <nav class="breadcrumbs" aria-label="현재 위치"><a href="{% url 'main' %}">홈</a><svg class="icon"><use href="#i-chevron"/></svg><span aria-current="page">중고거래</span></nav>
-    <section class="listing-intro">
-        <div><span class="section-kicker">GOOD THINGS, NEW BEGINNINGS</span><h1>아직 좋은 물건,<br>새로운 주인을 기다려요<span>.</span></h1><p>누군가의 일상에서, 당신의 새로운 발견으로.</p></div>
-        <div class="listing-intro-art" aria-hidden="true"><span class="intro-orbit"></span><svg class="icon"><use href="#i-bag"/></svg><span class="intro-spark">✳</span><span class="intro-label">좋은 물건은, 계속 좋으니까.</span></div>
-    </section>
-    <section class="live-listings" aria-labelledby="listing-title">
-        <div class="commerce-section-heading"><div><span class="section-kicker">THE SECOND LIFE COLLECTION</span><h2 id="listing-title">우리 이웃의 새로운 발견<span class="green-dot">.</span></h2></div><span class="listing-count">전체 <strong>{{ products|length }}</strong></span></div>
-        <div class="product-grid live-product-grid">
-            {% for product in products %}
-            <article class="live-product-card">
-                <a class="live-product-image" href="{% url 'product_detail' product.id %}" aria-label="{{ product.title }} 상세 보기">
-                    {% if product.image_url %}<img src="{{ product.image_url }}" alt="{{ product.title }}" width="600" height="600" loading="lazy">{% else %}<span class="product-image-placeholder"><svg class="icon"><use href="#i-bag"/></svg><span>새로운 쓸모를 기다려요</span></span>{% endif %}
-                    {% if product.negotiable %}<span class="product-badge badge-popular">가격 제안 가능</span>{% endif %}
-                </a>
-                <div class="product-info">
-                    <span class="product-category">{{ product.seller.username }}</span>
-                    <h3><a href="{% url 'product_detail' product.id %}">{{ product.title }}</a></h3>
-                    <p class="product-price">{{ product.price|floatformat:'0g' }}<span>원</span></p>
-                    <div class="product-meta"><span><svg class="icon"><use href="#i-pin"/></svg>{{ product.region }}</span><span>{{ product.created_at|date:'m.d' }}</span></div>
-                    <div class="listing-stats"><span><svg class="icon"><use href="#i-eye"/></svg><span class="sr-only">조회 </span>{{ product.view_count }}</span><span><svg class="icon"><use href="#i-heart"/></svg><span class="sr-only">찜 </span>{{ product.wish_count }}</span><span><svg class="icon"><use href="#i-message"/></svg><span class="sr-only">채팅 </span>{{ product.chat_count }}</span></div>
-                </div>
-            </article>
-            {% empty %}
-            <div class="commerce-empty"><span class="empty-illustration"><svg class="icon"><use href="#i-bag"/></svg></span><span class="section-kicker">EVERY STORY STARTS SOMEWHERE</span><h2>첫 번째 발견을 기다리고 있어요.</h2><p>아직 등록된 상품이 없어요.<br>당신의 좋은 물건으로 새로운 이야기를 시작해 보세요.</p><a class="button button-primary" href="{% url 'product_create' %}">첫 물건 소개하기 <svg class="icon"><use href="#i-plus"/></svg></a></div>
-            {% endfor %}
+    <div class="portal-shell">
+        <div class="portal-content">
+            <div class="search-heading">
+                <h1>
+                    <svg class="icon service-buy-sell">
+                        <use href="#icon-bag" />
+                    </svg>
+                    {% if selected_region %}{{ selected_region }}{% endif %}
+                    {% if query %}“{{ query }}”{% endif %}
+                    {% if request.GET.service == 'community' %}
+                        동네생활
+                    {% elif request.GET.service == 'local' %}
+                        동네업체
+                    {% elif request.GET.service == 'cars' %}
+                        중고차
+                    {% elif request.GET.service == 'groups' %}
+                        모임
+                    {% elif request.GET.service == 'jobs' %}
+                        알바
+                    {% elif request.GET.service == 'realty' %}
+                        부동산
+                    {% elif request.GET.service == 'cafe' %}
+                        카페
+                    {% else %}
+                        중고거래
+                    {% endif %}
+                    검색 결과
+                </h1>
+                <span>
+                    {% if selected_region %}
+                        {{ selected_region }}
+                    {% else %}
+                        전국
+                    {% endif %}
+                </span>
+            </div>
+            <div class="listing-toolbar">
+                <button class="filter-chip" type="button" data-open-dialog="filter-dialog">
+                    <svg class="icon">
+                        <use href="#icon-filter" />
+                    </svg>
+                    필터
+                    {% if request.GET.min_price or request.GET.max_price or request.GET.negotiable %}
+                        <span class="filter-dot"></span>
+                    {% endif %}
+                </button>
+                <span class="toolbar-divider"></span>
+                <button class="filter-chip" type="button" data-open-dialog="region-dialog">
+                    {% if selected_region %}
+                        {{ selected_region }}
+                    {% else %}
+                        지역 선택
+                    {% endif %}
+                </button>
+                <button class="filter-chip chip-dark"
+                        type="button"
+                        data-notice="현재 위치 설정은 지도 서비스 연결 후 사용할 수 있어요. 지역 선택에서 등록된 상품의 지역을 골라주세요.">
+                    <svg class="icon">
+                        <use href="#icon-target" />
+                    </svg>
+                    현재 위치로 설정
+                </button>
+                <button class="filter-chip map-chip"
+                        type="button"
+                        data-notice="지도 서비스는 아직 연결되지 않았어요. 지역 선택으로 실제 등록된 상품을 찾아보세요.">
+                    <svg class="icon">
+                        <use href="#icon-map" />
+                    </svg>
+                    지도에서 보기
+                </button>
+            </div>
+            <div class="results-layout">
+                <section class="surface results-panel" aria-label="검색 결과">
+                    {% if not request.GET.service or request.GET.service == 'buy-sell' or request.GET.service == 'all' %}
+                        {% if products %}
+                            <div class="product-grid">
+                                {% for product in products %}
+                                    {% include 'market/product_card.html' %}
+                                {% endfor %}
+                            </div>
+                            {% if page_obj.paginator.num_pages > 1 %}
+                                <nav class="pagination" aria-label="상품 페이지">
+                                    {% if page_obj.has_previous %}
+                                        <a href="{% querystring page=page_obj.previous_page_number %}"
+                                           aria-label="이전 페이지">‹</a>
+                                    {% endif %}
+                                    {% for number in page_links %}
+                                        {% if number == page_obj.paginator.ELLIPSIS %}
+                                            <span>…</span>
+                                        {% else %}
+                                            <a href="{% querystring page=number %}"
+                                               {% if number == page_obj.number %}class="current" aria-current="page"{% endif %}>{{ number }}</a>
+                                        {% endif %}
+                                    {% endfor %}
+                                    {% if page_obj.has_next %}
+                                        <a href="{% querystring page=page_obj.next_page_number %}"
+                                           aria-label="다음 페이지">›</a>
+                                    {% endif %}
+                                </nav>
+                            {% endif %}
+                        {% else %}
+                            {% url 'product_create' as create_url %}
+                            {% if query or selected_region or request.GET.min_price or request.GET.max_price or request.GET.negotiable %}
+                                {% url 'product_list' as list_url %}
+                                {% include 'market/empty_state.html' with title='검색 결과가 없어요' description='검색어나 지역, 필터를 바꿔 다시 찾아보세요.' href=list_url action='전체 상품 보기' icon='search' %}
+                            {% else %}
+                                {% include 'market/empty_state.html' with href=create_url %}
+                            {% endif %}
+                        {% endif %}
+                    {% else %}
+                        {% include 'market/empty_state.html' with title='아직 등록된 콘텐츠가 없어요' description='현재 프로젝트에서는 중고거래를 먼저 이용할 수 있어요.' icon='community' %}
+                        <p class="service-state-note">이 서비스의 등록 기능은 준비 중이에요. 실제 게시글이나 업체 정보는 복제하지 않아요.</p>
+                    {% endif %}
+                </section>
+                <aside class="results-sidebar">
+                    <section class="surface search-guide">
+                        <h2>
+                            <svg class="icon">
+                                <use href="#icon-search" />
+                            </svg>
+                            검색 가이드
+                        </h2>
+                        <p>원하는 물건의 이름을 검색해 보세요.</p>
+                        <div class="guide-note">
+                            등록된 실제 상품만 검색돼요.
+                            <br>
+                            아직 상품이 없다면 첫 판매글을 올려보세요.
+                        </div>
+                        <a href="{% url 'product_create' %}">내 물건 판매하기
+                            <svg class="icon">
+                                <use href="#icon-chevron" />
+                            </svg>
+                        </a>
+                    </section>
+                    <section class="surface region-summary">
+                        <svg class="icon">
+                            <use href="#icon-pin" />
+                        </svg>
+                        <div>
+                            <strong>
+                                {% if selected_region %}
+                                    {{ selected_region }}
+                                {% else %}
+                                    전국에서 찾고 있어요
+                                {% endif %}
+                            </strong>
+                            <p>지역을 고르면 더 가까운 이웃을 만나요.</p>
+                        </div>
+                    </section>
+                    <p class="sidebar-clone-note">
+                        학습용 클론 프로젝트
+                        <br>
+                        공식 당근 서비스가 아닙니다.
+                    </p>
+                </aside>
+            </div>
         </div>
-    </section>
-    <aside class="commerce-bottom-note"><svg class="icon"><use href="#i-leaf"/></svg><span>물건에 새로운 쓸모를, 일상에 작은 즐거움을.</span><a href="{% url 'chat_list' %}">내 채팅 보기 <svg class="icon"><use href="#i-arrow"/></svg></a></aside>
-</div>
+    </div>
+{% endblock %}
+{% block dialogs %}
+    <dialog id="region-dialog"
+            class="filter-dialog"
+            aria-labelledby="region-title">
+        <div class="dialog-heading">
+            <h2 id="region-title">지역 선택</h2>
+            <button type="button" data-close-dialog aria-label="닫기">
+                <svg class="icon">
+                    <use href="#icon-close" />
+                </svg>
+            </button>
+        </div>
+        <form method="get">
+            {% if request.GET.service %}
+                <input type="hidden" name="service" value="{{ request.GET.service }}">
+            {% endif %}
+            <input type="hidden" name="q" value="{{ query }}">
+            <label class="field-label" for="region-select">거래 지역</label>
+            <select id="region-select" name="region">
+                <option value="">전국</option>
+                {% for region in regions %}
+                    <option value="{{ region }}"
+                            {% if region == selected_region %}selected{% endif %}>{{ region }}</option>
+                {% endfor %}
+            </select>
+            {% if not regions %}<p class="field-hint">상품이 등록되면 판매 지역이 여기에 표시돼요.</p>{% endif %}
+            <button class="button button-orange full-width" type="submit">적용하기</button>
+        </form>
+    </dialog>
+    <dialog id="filter-dialog"
+            class="filter-dialog"
+            aria-labelledby="filter-title">
+        <div class="dialog-heading">
+            <h2 id="filter-title">필터</h2>
+            <button type="button" data-close-dialog aria-label="닫기">
+                <svg class="icon">
+                    <use href="#icon-close" />
+                </svg>
+            </button>
+        </div>
+        <form method="get">
+            {% if request.GET.service %}
+                <input type="hidden" name="service" value="{{ request.GET.service }}">
+            {% endif %}
+            <input type="hidden" name="q" value="{{ query }}">
+            <input type="hidden" name="region" value="{{ selected_region }}">
+            <span class="field-label">가격</span>
+            <div class="price-range">
+                <label class="sr-only" for="min-price">최소 가격</label>
+                <input id="min-price"
+                       type="number"
+                       min="0"
+                       max="2147483647"
+                       name="min_price"
+                       placeholder="최소 가격"
+                       value="{{ request.GET.min_price }}">
+                <span>~</span>
+                <label class="sr-only" for="max-price">최대 가격</label>
+                <input id="max-price"
+                       type="number"
+                       min="0"
+                       max="2147483647"
+                       name="max_price"
+                       placeholder="최대 가격"
+                       value="{{ request.GET.max_price }}">
+            </div>
+            <label class="check-label">
+                <input type="checkbox"
+                       name="negotiable"
+                       value="1"
+                       {% if request.GET.negotiable == '1' %}checked{% endif %}>
+                가격 제안 가능한 상품만
+            </label>
+            <label class="field-label filter-sort-label" for="filter-sort">정렬</label>
+            <select id="filter-sort" name="sort">
+                <option value="new"{% if request.GET.sort == 'new' %} selected{% endif %}>최신순</option>
+                <option value="low"{% if request.GET.sort == 'low' %} selected{% endif %}>낮은 가격순</option>
+                <option value="high"{% if request.GET.sort == 'high' %} selected{% endif %}>높은 가격순</option>
+                <option value="popular"
+                        {% if request.GET.sort == 'popular' %}selected{% endif %}>조회순</option>
+            </select>
+            <div class="dialog-actions">
+                <a class="button button-light" href="{% url 'product_list' %}">초기화</a>
+                <button class="button button-orange" type="submit">적용하기</button>
+            </div>
+        </form>
+    </dialog>
 {% endblock %}

@@ -1,35 +1,115 @@
-{% extends 'market/commerce_base.html' %}
-{% block title %}{{ product.title }} · 폴리마켓{% endblock %}
+{% extends 'market/base.html' %}
+{% load static %}
+{% block title %}{{ product.title }} | 당근 UI 클론{% endblock %}
+{% block body_class %}wide-page detail-page{% endblock %}
+{% block extra_css %}
+    <link rel="stylesheet" href="{% static 'market/css/product.css' %}">
+{% endblock %}
 {% block content %}
-<div class="container commerce-content detail-page-content">
-    <nav class="breadcrumbs" aria-label="현재 위치"><a href="{% url 'main' %}">홈</a><svg class="icon"><use href="#i-chevron"/></svg><a href="{% url 'product_list' %}">중고거래</a><svg class="icon"><use href="#i-chevron"/></svg><span aria-current="page">{{ product.title|truncatechars:28 }}</span></nav>
-    <div class="product-detail-layout">
-        <div class="detail-visual">{% if product.image_url %}<img src="{{ product.image_url }}" alt="{{ product.title }}" width="800" height="800">{% else %}<span class="product-image-placeholder"><svg class="icon"><use href="#i-bag"/></svg><span>등록된 사진이 없어요</span></span>{% endif %}</div>
-        <section class="detail-summary" aria-labelledby="detail-title">
-            <div class="detail-eyebrow"><span class="detail-tag">중고거래</span><span>{{ product.created_at|date:'Y.m.d' }} 등록</span></div>
-            <h1 id="detail-title">{{ product.title }}</h1>
-            <p class="detail-price">{{ product.price|floatformat:'0g' }}<span>원</span></p>
-            <span class="negotiable-tag{% if product.negotiable %} is-negotiable{% endif %}">{% if product.negotiable %}가격 제안 가능{% else %}가격 제안 불가{% endif %}</span>
-            <div class="detail-seller"><span class="user-avatar">{{ product.seller.username|slice:':1'|upper }}</span><div><span class="seller-label">판매자</span><strong>{{ product.seller.username }}</strong></div><span class="detail-region"><svg class="icon"><use href="#i-pin"/></svg>{{ product.region }}</span></div>
-            <dl class="detail-counts"><div><dt><svg class="icon"><use href="#i-eye"/></svg>조회수</dt><dd>{{ product.view_count }}</dd></div><div><dt><svg class="icon"><use href="#i-heart"/></svg>찜</dt><dd>{{ product.wish_count }}</dd></div><div><dt><svg class="icon"><use href="#i-message"/></svg>채팅 시작</dt><dd>{{ product.chat_count }}<small>명</small></dd></div></dl>
-            <div class="detail-actions">
-                {% if user.is_authenticated %}
-                    {% if user == product.seller %}
-                        <p class="owner-note"><svg class="icon"><use href="#i-check"/></svg>내가 작성한 게시글입니다.</p>
-                        <div class="detail-button-row"><a class="button button-primary" href="{% url 'product_update' product.id %}">수정하기</a><a class="button button-outline delete-link" href="{% url 'product_delete' product.id %}"><svg class="icon"><use href="#i-trash"/></svg>삭제하기</a></div>
+    <div class="wide-container">
+        <nav class="breadcrumbs" aria-label="현재 위치">
+            <a href="{% url 'main' %}">홈</a>
+            <svg class="icon">
+                <use href="#icon-chevron" />
+            </svg>
+            <a href="{% url 'product_list' %}">중고거래</a>
+            <svg class="icon">
+                <use href="#icon-chevron" />
+            </svg>
+            <span>{{ product.title }}</span>
+        </nav>
+        <div class="detail-grid">
+            <div class="detail-gallery">
+                <div class="detail-photo">
+                    {% if product.image_url %}
+                        <img src="{{ product.image_url }}"
+                             alt="{{ product.title }}"
+                             width="800"
+                             height="800">
                     {% else %}
-                        <div class="detail-button-row">
-                            <form method="post" action="{% url 'wishlist_toggle' product.id %}">{% csrf_token %}<button type="submit" class="button button-outline wish-action{% if is_wished %} is-wished{% endif %}" aria-pressed="{% if is_wished %}true{% else %}false{% endif %}"><svg class="icon"><use href="#i-heart"/></svg>{% if is_wished %}찜 취소{% else %}찜하기{% endif %}</button></form>
-                            <a class="button button-primary" href="{% url 'chat_start' product.id %}"><svg class="icon"><use href="#i-message"/></svg>판매자와 채팅하기</a>
+                        <div class="photo-placeholder">
+                            <svg class="icon">
+                                <use href="#icon-image" />
+                            </svg>
+                            <span>등록된 사진이 없어요</span>
                         </div>
                     {% endif %}
-                {% else %}
-                    <p class="login-prompt">찜과 채팅을 사용하려면 로그인하세요.</p><a class="button button-primary" href="{% url 'login' %}">로그인하고 거래하기 <svg class="icon"><use href="#i-arrow"/></svg></a>
-                {% endif %}
+                </div>
+                <section class="seller-profile" aria-label="판매자 정보">
+                    <span class="avatar">
+                        <svg class="icon">
+                            <use href="#icon-user" />
+                        </svg>
+                    </span>
+                    <div>
+                        <strong>{{ product.seller.username }}</strong>
+                        <p>{{ product.region }}</p>
+                    </div>
+                    <span class="seller-label">판매자</span>
+                </section>
             </div>
+            <article class="detail-description">
+                <h1>{{ product.title }}</h1>
+                <p class="detail-subtitle">중고거래 · {{ product.region }} · {{ product.created_at|timesince }} 전</p>
+                <p class="detail-price">
+                    {% if product.price == 0 %}
+                        나눔
+                    {% else %}
+                        {{ product.price|floatformat:'0g' }}원
+                    {% endif %}
+                </p>
+                <div class="detail-text">{{ product.content|linebreaksbr }}</div>
+                <p class="negotiable-note">
+                    {% if product.negotiable %}
+                        가격 제안 가능
+                    {% else %}
+                        가격 제안 불가
+                    {% endif %}
+                </p>
+                <p class="detail-stats">
+                    채팅 {{ product.chat_count }} · 관심 {{ product.wish_count }} · 조회 {{ product.view_count }}
+                </p>
+                <div class="detail-actions">
+                    {% if user.is_authenticated %}
+                        {% if user == product.seller %}
+                            <p class="owner-note">내가 작성한 게시글입니다.</p>
+                            <div class="detail-action-row">
+                                <a class="button button-orange"
+                                   href="{% url 'product_update' product.id %}">게시글 수정</a><a class="button button-light danger-text"
+   href="{% url 'product_delete' product.id %}">삭제</a>
+                            </div>
+                        {% else %}
+                            <div class="detail-action-row">
+                                <form method="post" action="{% url 'wishlist_toggle' product.id %}">
+                                    {% csrf_token %}
+                                    <button type="submit"
+                                            class="wish-button{% if is_wished %} is-wished{% endif %}"
+                                            aria-label="{% if is_wished %}찜 취소{% else %}찜하기{% endif %}"
+                                            aria-pressed="{% if is_wished %}true{% else %}false{% endif %}">
+                                        <svg class="icon">
+                                            <use href="#icon-heart" />
+                                        </svg>
+                                    </button>
+                                </form>
+                                <a class="button button-orange" href="{% url 'chat_start' product.id %}">판매자와 채팅하기</a>
+                            </div>
+                        {% endif %}
+                    {% else %}
+                        <a class="button button-orange full-width" href="{% url 'login' %}">로그인하고 채팅하기</a>
+                    {% endif %}
+                </div>
+            </article>
+        </div>
+        <section class="detail-more">
+            <div class="section-title">
+                <h2>다른 중고거래 둘러보기</h2>
+                <a href="{% url 'product_list' %}">상품 목록
+                    <svg class="icon">
+                        <use href="#icon-chevron" />
+                    </svg>
+                </a>
+            </div>
+            <p>이웃이 직접 등록한 상품을 만나보세요.</p>
         </section>
     </div>
-    <section class="product-description commerce-panel" aria-labelledby="description-title"><span class="section-kicker">THE STORY BEHIND IT</span><h2 id="description-title">이 물건의 이야기</h2><div class="description-text">{{ product.content|linebreaksbr }}</div></section>
-    <aside class="commerce-bottom-note"><svg class="icon"><use href="#i-shield"/></svg><span>물건의 상태는 꼼꼼히, 거래 장소는 밝고 사람이 많은 곳으로.</span><a href="{% url 'product_list' %}">상품목록 <svg class="icon"><use href="#i-arrow"/></svg></a></aside>
-</div>
 {% endblock %}

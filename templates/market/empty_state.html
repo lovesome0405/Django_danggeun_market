@@ -1,0 +1,12 @@
+<div class="empty-state">
+    <span class="empty-icon">
+        <svg class="icon">
+            <use href="#icon-{{ icon|default:'bag' }}" />
+        </svg>
+    </span>
+    <h2>{{ title|default:'아직 등록된 상품이 없어요' }}</h2>
+    <p>{{ description|default:'안 쓰는 물건을 이웃과 나누며 첫 거래를 시작해 보세요.' }}</p>
+    {% if href %}
+        <a class="button button-orange" href="{{ href }}">{{ action|default:'첫 상품 등록하기' }}</a>
+    {% endif %}
+</div>

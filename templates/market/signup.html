@@ -1,26 +1,32 @@
-{% extends 'market/auth_base.html' %}
-{% block title %}회원가입 · 폴리마켓{% endblock %}
-{% block auth_form %}
-<span class="form-eyebrow">JOIN OUR LITTLE CIRCLE</span><h1>새로운 이야기를 함께해요<span>.</span></h1><p class="auth-subtitle">폴리마켓의 이웃이 되어 주세요.</p>
-{% if form.non_field_errors %}<div class="form-alert" role="alert">{{ form.non_field_errors }}</div>{% endif %}
-<form method="post" class="auth-form signup-form">
-    {% csrf_token %}
-    {% for field in form %}
-    <div class="form-field{% if field.errors %} has-error{% endif %}">
-        <label for="{{ field.id_for_label }}">{% if field.name == 'username' %}아이디{% else %}{{ field.label }}{% endif %} <span class="required-mark" aria-hidden="true">*</span></label>
-        {% if field.name == 'password1' or field.name == 'password2' %}
-            <div class="password-field">
-                {{ field }}
-                <button type="button" data-toggle-password="{{ field.id_for_label }}" aria-label="{{ field.label }} 표시" aria-pressed="false"><svg class="icon"><use href="#i-eye"/></svg></button>
-            </div>
-        {% else %}
-            {{ field }}
-        {% endif %}
-        {% if field.help_text %}<div class="field-help" id="{{ field.id_for_label }}_helptext">{{ field.help_text|safe }}</div>{% endif %}
-        {% for error in field.errors %}<p class="field-error" role="alert" id="{{ field.id_for_label }}_error">{{ error }}</p>{% endfor %}
+{% extends 'market/base.html' %}
+{% load static %}
+{% block title %}회원가입 | 당근 UI 클론{% endblock %}
+{% block body_class %}wide-page auth-page{% endblock %}
+{% block extra_css %}
+    <link rel="stylesheet" href="{% static 'market/css/auth.css' %}">
+{% endblock %}
+{% block content %}
+    <div class="auth-container signup-container">
+        <div class="auth-brand">
+            <svg class="carrot-logo">
+                <use href="#icon-carrot" />
+            </svg>
+        </div>
+        <h1>반가워요, 이웃님!</h1>
+        <p class="auth-description">새로운 이웃과의 첫 거래를 시작해보세요.</p>
+        <form method="post" class="auth-form">
+            {% csrf_token %}
+            {% if form.non_field_errors %}
+                <div class="form-alert" role="alert">{{ form.non_field_errors }}</div>
+            {% endif %}
+            {% for field in form %}
+                {% include 'market/form_field.html' %}
+            {% endfor %}
+            <button class="button button-orange full-width" type="submit">가입하기</button>
+        </form>
+        <p class="auth-switch">
+            이미 계정이 있나요? <a href="{% url 'login' %}">로그인</a>
+        </p>
+        <p class="auth-clone">학습용 클론 프로젝트 · 공식 당근 서비스가 아닙니다.</p>
     </div>
-    {% endfor %}
-    <button type="submit" class="button button-primary submit-button">폴리마켓 시작하기 <svg class="icon"><use href="#i-arrow"/></svg></button>
-</form>
-<div class="auth-switch">이미 폴리마켓의 이웃인가요? <a href="{% url 'login' %}">로그인 <svg class="icon"><use href="#i-chevron"/></svg></a></div>
 {% endblock %}

@@ -1,21 +1,66 @@
-{% extends 'market/commerce_base.html' %}
-{% block title %}내 채팅 · 폴리마켓{% endblock %}
+{% extends 'market/base.html' %}
+{% load static %}
+{% block title %}당근 채팅 | 학습용 클론{% endblock %}
+{% block body_class %}wide-page chat-page{% endblock %}
+{% block extra_css %}
+    <link rel="stylesheet" href="{% static 'market/css/chat.css' %}">
+{% endblock %}
 {% block content %}
-<div class="container commerce-content conversations-content">
-    <nav class="breadcrumbs" aria-label="현재 위치"><a href="{% url 'product_list' %}">중고거래</a><svg class="icon"><use href="#i-chevron"/></svg><span aria-current="page">내 채팅</span></nav>
-    <div class="conversation-heading"><div class="commerce-page-heading"><span class="section-kicker">GOOD CONVERSATIONS, GOOD CONNECTIONS</span><h1>대화로 이어지는<br>우리의 좋은 거래<span class="green-dot">.</span></h1><p>궁금한 건 편하게 묻고, 만남은 기분 좋게 약속해요.</p></div><span class="conversation-heading-icon" aria-hidden="true"><svg class="icon"><use href="#i-message"/></svg></span></div>
-    <section class="conversations-panel commerce-panel" aria-labelledby="chat-list-title">
-        <div class="conversations-title"><h2 id="chat-list-title">내 채팅 <span>{{ rooms|length }}</span></h2><span>함께 나누는 물건 이야기</span></div>
-        {% for room in rooms %}
-        <a class="conversation-row" href="{% url 'chat_room' room.id %}">
-            <div class="conversation-thumb">{% if room.product.image_url %}<img src="{{ room.product.image_url }}" alt="{{ room.product.title }}" width="90" height="90">{% else %}<svg class="icon"><use href="#i-bag"/></svg>{% endif %}</div>
-            <div class="conversation-info"><div class="conversation-person"><strong>{% if user == room.seller %}{{ room.buyer.username }}{% else %}{{ room.seller.username }}{% endif %}</strong><span>{% if user == room.seller %}구매자{% else %}판매자{% endif %}</span></div><h3>{{ room.product.title }}</h3><p>{{ room.product.price|floatformat:'0g' }}원 <span>· {{ room.product.region }}</span></p></div>
-            <div class="conversation-trailing"><time>{{ room.created_at|date:'Y.m.d' }}</time><span>채팅방 입장 <svg class="icon"><use href="#i-chevron"/></svg></span></div>
-        </a>
-        {% empty %}
-        <div class="commerce-empty"><span class="empty-illustration"><svg class="icon"><use href="#i-message"/></svg></span><h2>아직 나눈 이야기가 없어요.</h2><p>마음에 드는 물건을 발견했다면,<br>판매자에게 첫 인사를 건네보세요.</p><a class="button button-primary" href="{% url 'product_list' %}">상품 둘러보기 <svg class="icon"><use href="#i-arrow"/></svg></a></div>
-        {% endfor %}
-    </section>
-    <a class="commerce-back-link" href="{% url 'product_list' %}"><svg class="icon"><use href="#i-arrow"/></svg>상품 목록으로 돌아가기</a>
-</div>
+    <div class="chat-workspace chat-list-workspace">
+        <section class="conversation-list">
+            <header class="conversation-list-heading">
+                <h1>채팅</h1>
+                <span>{{ rooms|length }}</span>
+                <svg class="icon">
+                    <use href="#icon-chat" />
+                </svg>
+            </header>
+            <div class="conversation-tabs">
+                <span class="active">전체</span><span>거래 대화</span>
+            </div>
+            {% for room in rooms %}
+                <a class="conversation" href="{% url 'chat_room' room.id %}"><span class="avatar">
+                    <svg class="icon">
+                        <use href="#icon-user" />
+                    </svg>
+                </span>
+                <div class="conversation-copy">
+                    <div>
+                        <strong>
+                            {% if user == room.seller %}
+                                {{ room.buyer.username }}
+                            {% else %}
+                                {{ room.seller.username }}
+                            {% endif %}
+                            </strong><time>{{ room.created_at|date:'m.d' }}</time>
+                        </div>
+                        <p>{{ room.product.title }}</p>
+                        <small>{{ room.product.region }} · {{ room.product.price|floatformat:'0g' }}원</small>
+                    </div>
+                    {% if room.product.image_url %}
+                        <img class="conversation-product"
+                             src="{{ room.product.image_url }}"
+                             alt="{{ room.product.title }}"
+                             width="44"
+                             height="44">
+                    {% endif %}
+                </a>{% empty %}
+                {% include 'market/empty_state.html' with title='아직 채팅이 없어요' description='마음에 드는 상품에서 판매자에게 말을 걸어보세요.' icon='chat' %}
+            {% endfor %}
+        </section>
+        <section class="conversation-placeholder">
+            <span class="chat-empty-symbol">
+                <svg class="icon">
+                    <use href="#icon-chat" />
+                </svg>
+            </span>
+            <h2>이웃과 나누는 따뜻한 대화</h2>
+            <p>
+                채팅방을 선택하거나, 마음에 드는 상품에서
+                <br>
+                새로운 대화를 시작해보세요.
+            </p>
+            <a class="button button-orange" href="{% url 'product_list' %}">중고거래 둘러보기</a><small>학습용 클론 프로젝트</small>
+        </section>
+    </div>
 {% endblock %}

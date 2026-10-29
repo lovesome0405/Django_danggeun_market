@@ -8,6 +8,7 @@ from django.contrib.auth import (
 
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied
+from django.core.paginator import Paginator
 from django.db.models import F, Q
 
 from .models import (
@@ -23,7 +24,8 @@ from .forms import ProductForm
 from .storage import upload_product_image
 # Create your views here.
 def main(request):
-    return render(request, 'market/main.html')
+    products = Product.objects.select_related("seller").all()[:6]
+    return render(request, 'market/main.html', {"products": products})
 
 def signup(request):
 
@@ -121,11 +123,35 @@ def product_list(request):
         .all()
     )
 
+    query = request.GET.get("q", "").strip()[:100]
+    region = request.GET.get("region", "").strip()[:100]
+    if query:
+        products = products.filter(Q(title__icontains=query) | Q(content__icontains=query))
+    if region:
+        products = products.filter(region__icontains=region)
+    if request.GET.get("negotiable") == "1":
+        products = products.filter(negotiable=True)
+    for parameter, lookup in (("min_price", "price__gte"), ("max_price", "price__lte")):
+        value = request.GET.get(parameter, "")
+        if value.isdigit() and len(value) <= 10 and int(value) <= 2147483647:
+            products = products.filter(**{lookup: int(value)})
+    ordering = {"low": "price", "high": "-price", "popular": "-view_count"}
+    products = products.order_by(ordering.get(request.GET.get("sort"), "-created_at"), "-id")
+    regions = Product.objects.order_by("region").values_list("region", flat=True).distinct()
+    paginator = Paginator(products, 36)
+    page_obj = paginator.get_page(request.GET.get("page"))
+    page_links = paginator.get_elided_page_range(page_obj.number, on_each_side=2, on_ends=1)
+
     return render(
         request,
         "market/product_list.html",
         {
-            "products": products
+            "products": page_obj.object_list,
+            "page_obj": page_obj,
+            "page_links": page_links,
+            "query": query,
+            "selected_region": region,
+            "regions": regions,
         }
     )
 

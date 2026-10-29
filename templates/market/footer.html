@@ -1,0 +1,51 @@
+<footer class="site-footer">
+    <div class="footer-inner">
+        <div class="footer-top">
+            <a class="footer-mark" href="{% url 'main' %}" aria-label="학습용 클론 홈">
+                <svg class="carrot-logo">
+                    <use href="#icon-carrot" />
+                </svg>
+            </a><span class="clone-pill">학습용 클론 프로젝트</span><a class="footer-source"
+   href="https://www.daangn.com/kr/"
+   target="_blank"
+   rel="noopener noreferrer">디자인 참고: 당근 ↗</a>
+        </div>
+        <div class="footer-columns">
+            <div>
+                <strong>탐색</strong><a href="{% url 'product_list' %}">중고거래</a><a href="{% url 'product_list' %}?service=local">동네업체</a><a href="{% url 'product_list' %}?service=community">동네생활</a><a href="{% url 'product_list' %}?service=cars">중고차</a>
+            </div>
+            <div>
+                <strong>내 거래</strong><a href="{% url 'product_create' %}">판매글 작성</a><a href="{% url 'chat_list' %}">내 채팅</a>
+            </div>
+            <div>
+                <strong>계정</strong>
+                {% if user.is_authenticated %}
+                    <span>{{ user.username }}</span>
+                    <form method="post" action="{% url 'logout' %}">
+                        {% csrf_token %}
+                        <button type="submit">로그아웃</button>
+                    </form>
+                {% else %}
+                    <a href="{% url 'login' %}">로그인</a><a href="{% url 'signup' %}">회원가입</a>
+                {% endif %}
+            </div>
+            <div>
+                <strong>프로젝트</strong><span>폴리마켓</span><span>학습 및 포트폴리오</span>
+            </div>
+        </div>
+        <div class="footer-legal">
+            <strong>당근 UI 학습용 클론 · 폴리마켓</strong>
+            <p>
+                공식 당근 서비스가 아닙니다. 화면 디자인을 학습하기 위한 개인 프로젝트입니다.
+                <br>
+                이곳의 상품과 대화는 프로젝트 사용자가 직접 등록한 내용입니다.
+            </p>
+            <p>원본 서비스의 상품·게시글·업체 정보는 수집하거나 복제하지 않습니다.</p>
+            <span class="language-label">◎ 한국어
+                <svg class="icon">
+                    <use href="#icon-down" />
+                </svg>
+            </span>
+        </div>
+    </div>
+</footer>

@@ -1,0 +1,62 @@
+<nav class="header-navigation" aria-label="서비스">
+    <a class="service-tab{% if request.GET.service == 'all' %} active{% endif %}"
+       href="{% url 'product_list' %}?service=all">
+        <svg class="icon">
+            <use href="#icon-search" />
+        </svg>
+    전체</a>
+    <a class="service-tab service-buy-sell{% if request.GET.service == 'buy-sell' %} active{% elif not request.GET.service and 'buy-sell' == 'buy-sell' %} active{% endif %}"
+       href="{% url 'product_list' %}?service=buy-sell">
+        <svg class="icon">
+            <use href="#icon-bag" />
+        </svg>
+    중고거래</a>
+    <a class="service-tab service-local{% if request.GET.service == 'local' %} active{% elif not request.GET.service and 'local' == 'buy-sell' %} active{% endif %}"
+       href="{% url 'product_list' %}?service=local">
+        <svg class="icon">
+            <use href="#icon-store" />
+        </svg>
+    동네업체</a>
+    <a class="service-tab service-cars{% if request.GET.service == 'cars' %} active{% elif not request.GET.service and 'cars' == 'buy-sell' %} active{% endif %}"
+       href="{% url 'product_list' %}?service=cars">
+        <svg class="icon">
+            <use href="#icon-car" />
+        </svg>
+    중고차</a>
+    <a class="service-tab service-community{% if request.GET.service == 'community' %} active{% elif not request.GET.service and 'community' == 'buy-sell' %} active{% endif %}"
+       href="{% url 'product_list' %}?service=community">
+        <svg class="icon">
+            <use href="#icon-community" />
+        </svg>
+    동네생활</a>
+    <details class="more-services">
+        <summary>
+            더보기
+            <svg class="icon">
+                <use href="#icon-down" />
+            </svg>
+        </summary>
+        <div class="more-services-menu">
+            <a class="service-groups" href="{% url 'product_list' %}?service=groups">
+                <svg class="icon">
+                    <use href="#icon-group" />
+                </svg>
+            모임</a>
+            <a class="service-jobs" href="{% url 'product_list' %}?service=jobs">
+                <svg class="icon">
+                    <use href="#icon-job" />
+                </svg>
+            알바</a>
+            <a class="service-realty" href="{% url 'product_list' %}?service=realty">
+                <svg class="icon">
+                    <use href="#icon-house" />
+                </svg>
+            부동산</a>
+            <a class="service-cafe" href="{% url 'product_list' %}?service=cafe">
+                <svg class="icon">
+                    <use href="#icon-cafe" />
+                </svg>
+            카페</a>
+        </div>
+    </details>
+</nav>

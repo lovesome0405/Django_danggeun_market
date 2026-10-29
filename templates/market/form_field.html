@@ -1,0 +1,19 @@
+<div class="form-field{% if field.errors %} has-error{% endif %}">
+    <label for="{{ field.id_for_label }}">
+        {% if field.name == 'username' %}
+            아이디
+        {% else %}
+            {{ field.label }}
+        {% endif %}
+        {% if field.field.required %}<span class="required-mark">*</span>{% endif %}
+    </label>
+    {{ field }}
+    {% if field.help_text %}
+        <div class="field-help" id="{{ field.id_for_label }}_helptext">{{ field.help_text|safe }}</div>
+    {% endif %}
+    {% if field.errors %}
+        <div class="field-errors" id="{{ field.id_for_label }}_error" role="alert">
+            {% for error in field.errors %}<p>{{ error }}</p>{% endfor %}
+        </div>
+    {% endif %}
+</div>

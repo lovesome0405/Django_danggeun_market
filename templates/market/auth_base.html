@@ -1,8 +1,0 @@
-{% extends 'market/base.html' %}
-{% load static %}
-{% block body_class %}auth-page{% endblock %}
-{% block header_search %}<span class="auth-header-caption">일상에 새로운 쓸모를.</span>{% endblock %}
-{% block header_actions %}<a class="back-home" href="{% url 'main' %}">마켓 둘러보기 <svg class="icon"><use href="#i-arrow"/></svg></a>{% endblock %}
-{% block content %}
-<div class="container auth-layout"><aside class="auth-story"><span class="eyebrow"><span></span> A NEW CHAPTER FOR GOOD THINGS</span><h2>좋은 물건은<br>이야기가<br>계속되니까<span>.</span></h2><p>누군가의 소중했던 물건이<br>나에게 꼭 맞는 발견이 되는 곳.</p><div class="auth-story-photo"><img src="{% static 'market/images/chair.jpg' %}" alt="새로운 공간을 기다리는 포근한 의자" width="600" height="600"><span><svg class="icon"><use href="#i-leaf"/></svg>새로운 쓸모, 새로운 시작</span></div><span class="auth-story-bottom">LESS WASTE. MORE STORIES.</span></aside><section class="auth-card">{% block auth_form %}{% endblock %}</section></div>
-{% endblock %}

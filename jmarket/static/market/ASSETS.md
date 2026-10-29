@@ -1,15 +1,10 @@
-# Frontend assets
+# Daangn UI learning clone — assets
 
-- Product demonstration photography: Unsplash, downloaded as local JPG assets.
-  - headphones: https://images.unsplash.com/photo-1505740420928-5e560c06d30e
-  - camera: https://images.unsplash.com/photo-1516035069371-29a1b244cc32
-  - chair: https://images.unsplash.com/photo-1598300042247-d088f8ab3a91
-  - sneakers: https://images.unsplash.com/photo-1542291026-7eec264c27ff
-  - laptop: https://images.unsplash.com/photo-1517336714731-489689fd1ca8
-  - lamp: https://images.unsplash.com/photo-1507473885765-e6ed057f782c
-  - watch: https://images.unsplash.com/photo-1524805444758-089113d48a6d
-  - coffee: https://images.unsplash.com/photo-1495474472287-4d71bcdd2085
-- Typeface: Pretendard Variable 1.3.9 by orioncactus, SIL Open Font License. See fonts/OFL.txt.
-- Interface icons and logo: inline SVG, authored for this project.
+This project is a learning and portfolio clone, not the official Daangn service.
 
-The product names, prices, locations, and relative times are static design examples, not live listings. Sample favorites are kept only in this browser's localStorage. No product database or backend endpoints were added.
+- Layout reference: the seven user-provided screenshots dated 2026-10-29 and the public https://www.daangn.com/kr/ page. Reference screenshots and real marketplace content are not shipped as site assets.
+- `images/carrot.svg`, `images/neighborhood.svg`, and the SVG symbols in `templates/market/icons.html` are code-drawn approximations made for this learning project. The neighborhood graphic is schematic and is not a live map or a real location.
+- `fonts/PretendardVariable.woff2`: Pretendard 1.3.9 by orioncactus, licensed under the SIL Open Font License; see `fonts/OFL.txt`. This is a substitute for the reference site's font.
+- Product images always come from the existing `Product.image_url` and Supabase Storage upload flow. No sample product photos, example listings, copied community posts, businesses, or car listings are installed.
+
+CSS is split into common, home, product, auth, and chat styles. `common.js` manages only presentation controls. `chat.js` uses the existing authenticated `/ws/chat/<room_id>/` endpoint and the existing JSON protocol (`message`, `username`, `created_at`).

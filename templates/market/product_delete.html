@@ -1,11 +1,39 @@
-{% extends 'market/commerce_base.html' %}
-{% block title %}상품 삭제 · 폴리마켓{% endblock %}
+{% extends 'market/base.html' %}
+{% load static %}
+{% block title %}게시글 삭제 | 당근 UI 클론{% endblock %}
+{% block body_class %}wide-page{% endblock %}
+{% block extra_css %}
+    <link rel="stylesheet" href="{% static 'market/css/product.css' %}">
+{% endblock %}
 {% block content %}
-<div class="container commerce-content delete-page-content">
-    <section class="delete-panel commerce-panel" aria-labelledby="delete-title">
-        <span class="delete-illustration"><svg class="icon"><use href="#i-trash"/></svg></span><span class="section-kicker">ONE LAST CHECK</span><h1 id="delete-title">이 상품을 삭제할까요?</h1><p class="delete-description">삭제한 게시글은 되돌릴 수 없어요.<br>아래 상품이 맞는지 한 번 더 확인해 주세요.</p>
-        <div class="delete-product">{% if product.image_url %}<img src="{{ product.image_url }}" alt="{{ product.title }}" width="76" height="76">{% else %}<span class="delete-product-placeholder"><svg class="icon"><use href="#i-bag"/></svg></span>{% endif %}<div><h2>{{ product.title }}</h2><p>{{ product.price|floatformat:'0g' }}원</p></div></div>
-        <form method="post" class="delete-actions">{% csrf_token %}<a class="button button-outline" href="{% url 'product_detail' product.id %}">취소</a><button type="submit" class="button button-danger">삭제하기</button></form>
+    <section class="delete-container surface">
+        <h1>게시글을 삭제할까요?</h1>
+        <p>삭제한 게시글은 다시 복구할 수 없어요.</p>
+        <div class="delete-item">
+            {% if product.image_url %}
+                <img src="{{ product.image_url }}"
+                     alt="{{ product.title }}"
+                     width="80"
+                     height="80">
+            {% else %}
+                <span class="photo-placeholder">
+                    <svg class="icon">
+                        <use href="#icon-image" />
+                    </svg>
+                </span>
+            {% endif %}
+            <div>
+                <h2>{{ product.title }}</h2>
+                <strong>{{ product.price|floatformat:'0g' }}원</strong>
+            </div>
+        </div>
+        <form method="post">
+            {% csrf_token %}
+            <div class="dialog-actions">
+                <a class="button button-light"
+                   href="{% url 'product_detail' product.id %}">취소</a>
+                <button class="button button-danger" type="submit">삭제하기</button>
+            </div>
+        </form>
     </section>
-</div>
 {% endblock %}
