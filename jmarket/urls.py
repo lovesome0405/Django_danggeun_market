@@ -89,5 +89,10 @@ urlpatterns = [
             name="chat_room"
         ),
 
+        path(
+            "state/",
+            views.state,
+            name="state"
+        ),
 ]
 

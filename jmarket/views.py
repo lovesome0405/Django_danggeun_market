@@ -23,6 +23,8 @@ from .forms import SignUpForm
 from .forms import ProductForm
 from .storage import upload_product_image
 # Create your views here.
+
+
 def main(request):
     products = Product.objects.select_related("seller").all()[:6]
     return render(request, 'market/main.html', {"products": products})
@@ -453,4 +455,8 @@ def chat_room(request, room_id):
             "chat_messages": chat_messages,
         }
     )
+
+from django.http import HttpResponse
+def state(request):
+    return HttpResponse("server OK", content_type="text/plain")
 
