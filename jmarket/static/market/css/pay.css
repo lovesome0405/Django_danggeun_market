@@ -1,0 +1,451 @@
+/* ───────── 황금고블린 · 가상 당근페이 ───────── */
+:root {
+  --gold: #ffc928;
+  --gold-deep: #b87300;
+  --gold-soft: #fff8dc;
+  --gold-line: #f3d98a;
+}
+
+/* 헤더 잔액 칩 */
+.header-wallet {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 9px 13px 9px 10px;
+  border: 1px solid var(--gold-line);
+  border-radius: 24px;
+  background: var(--gold-soft);
+  color: #8a5600;
+  font-weight: 700;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.header-wallet:hover {
+  background: #fff2c2;
+}
+.header-wallet .icon {
+  width: 19px;
+  height: 19px;
+}
+.header-wallet.is-bumped {
+  animation: wallet-bump 0.5s ease-out;
+}
+@keyframes wallet-bump {
+  0% { transform: scale(1); }
+  35% { transform: scale(1.12); background: #ffe680; }
+  100% { transform: scale(1); }
+}
+
+/* 고블린 레이어: 화면 전체를 덮지만 클릭은 고블린에만 */
+.goblin-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 70;
+  pointer-events: none;
+  overflow: hidden;
+}
+.goblin {
+  position: absolute;
+  top: 30%;
+  left: 0;
+  width: 104px;
+  height: 104px;
+  padding: 0;
+  pointer-events: auto;
+  cursor: pointer;
+  filter: drop-shadow(0 8px 10px #a0700033);
+}
+.goblin[hidden] {
+  display: none;
+}
+.goblin:focus-visible {
+  outline: 3px solid var(--orange);
+  outline-offset: 2px;
+  border-radius: 50%;
+}
+.goblin-flip {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.goblin.facing-left .goblin-flip {
+  transform: scaleX(-1);
+}
+.goblin-body {
+  display: block;
+  width: 100%;
+  height: 100%;
+  animation: goblin-bob 0.32s ease-in-out infinite alternate;
+}
+.goblin-cape,
+.goblin-sparkles {
+  display: none;
+}
+.goblin.is-rare .goblin-cape,
+.goblin.is-rare .goblin-sparkles {
+  display: inline;
+}
+.goblin.is-rare {
+  filter: drop-shadow(0 0 14px #ffd54acc) drop-shadow(0 8px 10px #a0700033);
+}
+.goblin.is-rare .goblin-sparkles {
+  animation: goblin-twinkle 0.6s ease-in-out infinite alternate;
+}
+.goblin.is-caught .goblin-body {
+  animation: goblin-caught 0.45s ease-out forwards;
+}
+@keyframes goblin-bob {
+  from { transform: translateY(0) rotate(-4deg); }
+  to { transform: translateY(-8px) rotate(4deg); }
+}
+@keyframes goblin-twinkle {
+  from { opacity: 0.35; }
+  to { opacity: 1; }
+}
+@keyframes goblin-caught {
+  to { transform: scale(1.35); opacity: 0; }
+}
+
+/* 획득 알림 */
+.goblin-toast {
+  position: absolute;
+  transform: translate(-50%, -100%);
+  padding: 8px 15px;
+  border: 2px solid var(--gold);
+  border-radius: 999px;
+  background: #fff;
+  color: #8a5600;
+  font-size: 16px;
+  font-weight: 800;
+  white-space: nowrap;
+  box-shadow: 0 8px 24px #b8730033;
+  animation: toast-rise 1.7s ease-out forwards;
+}
+.goblin-toast.is-rare {
+  background: linear-gradient(90deg, #fff3b0, #ffd54a);
+  border-color: #d93a2b;
+  color: #7a1d12;
+}
+.goblin-toast.is-error {
+  border-color: var(--line);
+  color: #69717d;
+  font-size: 13px;
+  font-weight: 700;
+}
+@keyframes toast-rise {
+  0% { opacity: 0; translate: 0 12px; }
+  15% { opacity: 1; translate: 0 0; }
+  75% { opacity: 1; }
+  100% { opacity: 0; translate: 0 -46px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .goblin-body,
+  .goblin.is-rare .goblin-sparkles,
+  .header-wallet.is-bumped {
+    animation: none;
+  }
+  .goblin-toast {
+    animation: toast-fade 1.7s linear forwards;
+  }
+}
+@keyframes toast-fade {
+  0%, 80% { opacity: 1; }
+  100% { opacity: 0; }
+}
+
+/* ───────── 내 당근페이 페이지 ───────── */
+.wallet-page {
+  width: 720px;
+  max-width: calc(100% - 48px);
+  margin: 0 auto 80px;
+  display: grid;
+  gap: 16px;
+}
+.wallet-hero {
+  padding: 30px 32px;
+  background: linear-gradient(135deg, #fffaf0 0%, #fff3cf 100%);
+  border: 1px solid var(--gold-line);
+}
+.wallet-label {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin: 0 0 6px;
+  font-size: 14px;
+  font-weight: 700;
+  color: #8a5600;
+}
+.wallet-label .icon {
+  width: 22px;
+  height: 22px;
+}
+.wallet-balance {
+  display: block;
+  font-size: 40px;
+  font-weight: 850;
+  letter-spacing: -1.5px;
+  line-height: 1.2;
+  font-variant-numeric: tabular-nums;
+}
+.wallet-note {
+  margin: 8px 0 0;
+  font-size: 12px;
+  color: #8f7a52;
+}
+.wallet-meters {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+}
+.wallet-meter {
+  padding: 22px 24px;
+}
+.wallet-meter h2 {
+  margin: 0 0 4px;
+  font-size: 14px;
+  color: #69717d;
+  font-weight: 600;
+}
+.wallet-meter strong {
+  font-size: 18px;
+  font-variant-numeric: tabular-nums;
+}
+.wallet-meter strong small {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--muted);
+}
+.meter-track {
+  height: 10px;
+  margin: 12px 0 10px;
+  border-radius: 99px;
+  background: #f0f1f3;
+  overflow: hidden;
+}
+.meter-fill {
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, var(--gold), var(--orange));
+}
+.wallet-meter p {
+  margin: 0;
+  font-size: 12px;
+  color: #69717d;
+  line-height: 1.6;
+}
+.wallet-meter .is-ready {
+  color: #0a8f5a;
+  font-weight: 700;
+}
+.wallet-howto {
+  padding: 22px 24px;
+}
+.wallet-howto h2,
+.wallet-history h2 {
+  margin: 0 0 12px;
+  font-size: 16px;
+}
+.wallet-howto ul {
+  margin: 0;
+  padding-left: 18px;
+  font-size: 13px;
+  line-height: 1.9;
+  color: #4d5560;
+}
+.wallet-history {
+  padding: 22px 24px 8px;
+}
+.history-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.history-item {
+  display: grid;
+  grid-template-columns: 36px 1fr auto;
+  align-items: center;
+  gap: 12px;
+  padding: 13px 0;
+  border-top: 1px solid var(--line);
+}
+.history-icon {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--gold-soft);
+  font-size: 18px;
+}
+.history-icon.is-send {
+  background: #f2f3f5;
+}
+.history-icon.is-receive {
+  background: #e9f8f1;
+}
+.history-copy {
+  min-width: 0;
+}
+.history-copy strong {
+  display: block;
+  font-size: 14px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.history-copy span {
+  font-size: 12px;
+  color: var(--muted);
+}
+.history-amount {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.history-amount strong {
+  display: block;
+  font-size: 15px;
+}
+.history-amount .is-plus {
+  color: var(--orange);
+}
+.history-amount span {
+  font-size: 11px;
+  color: var(--muted);
+}
+.history-empty {
+  padding: 26px 0 30px;
+  text-align: center;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+/* 채팅방 송금 다이얼로그 */
+.pay-dialog .pay-to {
+  margin: -10px 0 18px;
+  color: #69717d;
+  font-size: 14px;
+}
+.pay-balance {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 12px 14px;
+  border-radius: 10px;
+  background: var(--gold-soft);
+  border: 1px solid var(--gold-line);
+  font-size: 13px;
+  color: #8a5600;
+  margin-bottom: 18px;
+}
+.pay-balance strong {
+  font-size: 16px;
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+}
+.pay-amount-label {
+  display: block;
+  font-size: 13px;
+  font-weight: 700;
+  margin-bottom: 8px;
+}
+.pay-amount-field {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.pay-amount-field input {
+  flex: 1;
+  min-width: 0;
+  font-size: 18px;
+  font-weight: 700;
+  text-align: right;
+}
+.pay-amount-field span {
+  font-weight: 700;
+}
+.pay-hint {
+  margin: 10px 0 0;
+  font-size: 12px;
+  color: var(--muted);
+}
+.pay-locked {
+  margin: 0 0 4px;
+  font-size: 14px;
+  line-height: 1.7;
+  color: #4d5560;
+}
+
+@media (max-width: 768px) {
+  .wallet-page {
+    max-width: calc(100% - 32px);
+  }
+  .wallet-hero {
+    padding: 24px 22px;
+  }
+  .wallet-balance {
+    font-size: 32px;
+  }
+  .wallet-meters {
+    grid-template-columns: 1fr;
+  }
+  .goblin {
+    width: 84px;
+    height: 84px;
+  }
+}
+
+/* 채팅 속 송금 메시지 */
+.message-pay .message-bubble,
+.message-own.message-pay .message-bubble {
+  background: var(--gold-soft);
+  border: 1px solid var(--gold-line);
+  color: var(--text);
+  font-weight: 700;
+}
+.pay-tag {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  margin-bottom: 2px;
+  font-size: 11px;
+  font-weight: 700;
+  color: #8a5600;
+}
+.pay-tag .icon {
+  width: 16px;
+  height: 16px;
+}
+.chat-alert {
+  margin: 0 20px 4px;
+}
+.composer-bottom > .pay-open {
+  margin-left: auto;
+  min-height: 34px;
+  padding: 8px 12px;
+  font-size: 12px;
+  gap: 5px;
+}
+.composer-bottom > .pay-open .icon {
+  width: 16px;
+  height: 16px;
+}
+.message-pay .message-bubble {
+  white-space: normal;
+}
+.wallet-page {
+  margin-top: 8px;
+}
+
+/* 잔액 칩이 들어간 만큼 헤더 오른쪽 칸을 내용 너비에 맞춘다 (601~1000px) */
+@media (max-width: 1000px) and (min-width: 769px) {
+  .header-top {
+    grid-template-columns: 72px 18px minmax(0, 1fr) 18px auto;
+  }
+}
+@media (max-width: 768px) and (min-width: 601px) {
+  .header-top {
+    grid-template-columns: 66px 14px minmax(0, 1fr) 12px auto;
+  }
+}

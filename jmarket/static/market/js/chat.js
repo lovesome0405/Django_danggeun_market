@@ -28,7 +28,18 @@
     author.textContent = data.username;
     const bubble = document.createElement("p");
     bubble.className = "message-bubble";
-    bubble.textContent = data.message;
+    if (data.kind === "pay") {
+      // 당근페이 송금 메시지는 금색 말풍선 + 태그로 표시
+      line.classList.add("message-pay");
+      const tag = document.createElement("span");
+      tag.className = "pay-tag";
+      tag.innerHTML =
+        '<svg class="icon" aria-hidden="true"><use href="#icon-coin" /></svg>';
+      tag.append("당근페이 송금");
+      bubble.append(tag, data.message);
+    } else {
+      bubble.textContent = data.message;
+    }
     const time = document.createElement("time");
     time.textContent = data.created_at || "";
     content.append(author, bubble);
@@ -36,6 +47,23 @@
     document.querySelector("[data-chat-empty]")?.setAttribute("hidden", "");
     log.appendChild(line);
     scrollToLatest();
+    if (data.kind === "pay" && data.username !== room.dataset.chatUser)
+      refreshBalance();
+  }
+  async function refreshBalance() {
+    // 송금을 받았으면 헤더·다이얼로그 잔액을 새로고침 없이 갱신
+    try {
+      const response = await fetch(room.dataset.balanceUrl, {
+        credentials: "same-origin",
+      });
+      if (!response.ok) return;
+      const { balance } = await response.json();
+      document.querySelectorAll("[data-wallet-balance]").forEach((el) => {
+        el.textContent = `${Number(balance).toLocaleString("ko-KR")}원`;
+      });
+    } catch (_) {
+      /* 다음 새로고침 때 반영된다 */
+    }
   }
   function connect() {
     if (

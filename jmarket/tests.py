@@ -246,6 +246,12 @@ class PayViewTests(TestCase):
         self.assertContains(response, "500원")
         self.assertContains(response, "송금")
 
+    def test_balance_endpoint_returns_own_balance(self):
+        self.client.force_login(self.buyer)
+        self.assertEqual(self.client.get(reverse("pay_balance")).json(), {"balance": 1500})
+        self.client.logout()
+        self.assertEqual(self.client.get(reverse("pay_balance")).status_code, 401)
+
     def test_header_shows_balance_chip(self):
         self.client.force_login(self.buyer)
         response = self.client.get(reverse("main"))

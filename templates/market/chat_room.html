@@ -11,7 +11,8 @@
 {% block content %}
     <div class="chat-workspace room-workspace"
          data-chat-room="{{ room.id }}"
-         data-chat-user="{{ user.username }}">
+         data-chat-user="{{ user.username }}"
+         data-balance-url="{% url 'pay_balance' %}">
         <aside class="chat-room-sidebar">
             <a class="chat-list-return" href="{% url 'chat_list' %}">
                 <svg class="icon">
@@ -96,10 +97,20 @@
              aria-label="채팅 메시지">
             <p class="chat-date">{{ room.created_at|date:'Y년 m월 d일' }}</p>
             {% for message in chat_messages %}
-                <div class="message{% if message.sender_id == user.id %} message-own{% endif %}">
+                <div class="message{% if message.sender_id == user.id %} message-own{% endif %}{% if message.kind == 'pay' %} message-pay{% endif %}">
                     <div class="message-content">
                         <span class="message-author">{{ message.sender.username }}</span>
-                        <p class="message-bubble">{{ message.content }}</p>
+                        {% if message.kind == 'pay' %}
+                            <p class="message-bubble">
+                                <span class="pay-tag">
+                                    <svg class="icon">
+                                        <use href="#icon-coin" />
+                                    </svg>
+                                당근페이 송금</span>{{ message.content }}
+                            </p>
+                        {% else %}
+                            <p class="message-bubble">{{ message.content }}</p>
+                        {% endif %}
                     </div>
                     <time>{{ message.created_at|date:'H:i' }}</time>
                 </div>
@@ -108,11 +119,22 @@
                data-chat-empty
                {% if chat_messages %}hidden{% endif %}>첫 인사를 건네보세요.</p>
         </div>
+        {% for notice in messages %}
+            <p class="form-alert chat-alert" role="alert">{{ notice }}</p>
+        {% endfor %}
         <form class="chat-composer" id="chat-compose">
             <label class="sr-only" for="chat-message-input">메시지 입력</label>
             <textarea id="chat-message-input" rows="2" placeholder="메시지를 입력해주세요."></textarea>
             <div class="composer-bottom">
                 <span>서로 존중하는 대화를 나눠요.</span>
+                <button class="button button-light pay-open"
+                        type="button"
+                        data-open-dialog="pay-dialog">
+                    <svg class="icon">
+                        <use href="#icon-coin" />
+                    </svg>
+                    당근페이 송금
+                </button>
                 <button id="chat-message-submit"
                         class="button button-orange"
                         type="submit"
@@ -125,4 +147,55 @@
         </div>
     </section>
 </div>
+{% endblock %}
+{% block dialogs %}
+    <dialog class="notice-dialog pay-dialog"
+            id="pay-dialog"
+            aria-labelledby="pay-dialog-title">
+        <div class="dialog-heading">
+            <h2 id="pay-dialog-title">당근페이 송금</h2>
+            <button type="button" data-close-dialog aria-label="닫기">
+                <svg class="icon">
+                    <use href="#icon-close" />
+                </svg>
+            </button>
+        </div>
+        <p class="pay-to">{{ partner.username }}님에게 보내요</p>
+        <div class="pay-balance">
+            <span>내 잔액</span>
+            <strong data-wallet-balance>{{ wallet_balance|floatformat:'0g' }}원</strong>
+        </div>
+        {% if wallet_balance >= pay_unlock %}
+            <form method="post" action="{% url 'pay_send' room.id %}">
+                {% csrf_token %}
+                <label class="pay-amount-label" for="pay-amount">보낼 금액</label>
+                <div class="pay-amount-field">
+                    <input id="pay-amount"
+                           name="amount"
+                           type="number"
+                           inputmode="numeric"
+                           min="1"
+                           max="{{ wallet_balance }}"
+                           step="1"
+                           placeholder="0"
+                           required>
+                    <span>원</span>
+                </div>
+                <p class="pay-hint">학습용 시뮬레이션 재화예요. 실제 돈은 오가지 않아요.</p>
+                <div class="dialog-actions">
+                    <button type="button" class="button button-light" data-close-dialog>취소</button>
+                    <button type="submit" class="button button-orange">보내기</button>
+                </div>
+            </form>
+        {% else %}
+            <p class="pay-locked">
+                당근페이는 <strong>{{ pay_unlock|floatformat:'0g' }}원</strong> 이상 모아야 송금할 수 있어요.
+                화면을 지나가는 황금고블린을 잡아서 모아보세요!
+            </p>
+            <div class="meter-track" aria-hidden="true">
+                <div class="meter-fill" style="width: {{ unlock_percent }}%"></div>
+            </div>
+            <a class="button button-orange full-width" href="{% url 'pay_wallet' %}">내 당근페이 보기</a>
+        {% endif %}
+    </dialog>
 {% endblock %}
