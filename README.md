@@ -41,3 +41,6 @@ SQLite 메모리 DB를 쓰는 테스트 설정으로 돌린다 (운영 DB·Supab
 ```bash
 python manage.py test --settings=config.test_settings
 ```
+
+운영 DB(Supabase)와 같은 PostgreSQL에서 돌리면 동시 요청 테스트 2개가 추가로 실행된다
+(같은 고블린 8번 동시 클릭 → 1번만 지급, 동시 송금 → 잔액 음수 없음). SQLite에서는 건너뛴다.

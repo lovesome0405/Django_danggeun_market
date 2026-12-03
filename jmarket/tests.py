@@ -3,12 +3,14 @@
 실행: python manage.py test --settings=config.test_settings
 """
 
+import threading
 import uuid
 from datetime import timedelta
-from unittest import mock
+from unittest import mock, skipUnless
 
 from django.contrib.auth.models import User
-from django.test import TestCase, override_settings
+from django.db import connection
+from django.test import TestCase, TransactionTestCase, override_settings
 from django.urls import reverse
 from django.utils import timezone
 
@@ -256,3 +258,60 @@ class PayViewTests(TestCase):
         self.client.force_login(self.buyer)
         response = self.client.get(reverse("main"))
         self.assertContains(response, "1,500원")
+
+
+@skipUnless(connection.vendor == "postgresql", "행 잠금은 PostgreSQL(Supabase)에서만 의미가 있다")
+class ConcurrencyTests(TransactionTestCase):
+    """같은 요청이 동시에 들어와도 돈이 두 번 지급되거나 음수가 되지 않는지 확인."""
+
+    def run_parallel(self, func, count):
+        barrier = threading.Barrier(count)
+        results = []
+
+        def worker():
+            barrier.wait()
+            try:
+                results.append(func())
+            except Exception as error:  # noqa: BLE001
+                results.append(error)
+            finally:
+                connection.close()
+
+        threads = [threading.Thread(target=worker) for _ in range(count)]
+        for thread in threads:
+            thread.start()
+        for thread in threads:
+            thread.join()
+        return results
+
+    def test_same_goblin_clicked_at_once_pays_only_once(self):
+        user = make_user("jusang")
+        now = timezone.now()
+        token = pay.spawn_goblin(user, now=now)["token"]
+        reward = GoblinSpawn.objects.get(token=token).reward
+
+        results = self.run_parallel(
+            lambda: pay.claim_goblin(user, token, now=now + timedelta(seconds=2)), 8
+        )
+
+        successes = [r for r in results if isinstance(r, dict)]
+        self.assertEqual(len(successes), 1)
+        self.assertEqual(pay.get_wallet(user).balance, reward)
+
+    def test_parallel_sends_never_overdraw(self):
+        seller = make_user("seller")
+        buyer = make_user("buyer")
+        product = Product.objects.create(
+            seller=seller, title="의자", content="새것", region="역삼동", price=10000,
+        )
+        room = ChatRoom.objects.create(product=product, seller=seller, buyer=buyer)
+        wallet = pay.get_wallet(buyer)
+        wallet.balance = 2500
+        wallet.save()
+
+        results = self.run_parallel(lambda: pay.send_pay(buyer, room, 1000), 6)
+
+        successes = [r for r in results if isinstance(r, ChatMessage)]
+        self.assertEqual(len(successes), 2)  # 2,500 → 1,500 → 500 (1,000 미만이라 잠김)
+        self.assertEqual(pay.get_wallet(buyer).balance, 500)
+        self.assertEqual(pay.get_wallet(seller).balance, 2000)
