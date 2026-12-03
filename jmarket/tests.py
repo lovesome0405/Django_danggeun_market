@@ -1,3 +1,252 @@
-from django.test import TestCase
+"""황금고블린 / 가상 당근페이 테스트.
 
-# Create your tests here.
+실행: python manage.py test --settings=config.test_settings
+"""
+
+import uuid
+from datetime import timedelta
+from unittest import mock
+
+from django.contrib.auth.models import User
+from django.test import TestCase, override_settings
+from django.urls import reverse
+from django.utils import timezone
+
+from . import pay
+from .models import (
+    ChatMessage,
+    ChatRoom,
+    GoblinSpawn,
+    PayTransaction,
+    Product,
+    Wallet,
+)
+
+
+def make_user(name):
+    return User.objects.create_user(username=name, password="pw-12345678")
+
+
+class GoblinSpawnTests(TestCase):
+
+    def setUp(self):
+        self.user = make_user("jusang")
+        self.now = timezone.now()
+
+    def test_first_request_spawns_goblin_with_token(self):
+        result = pay.spawn_goblin(self.user, now=self.now)
+        self.assertTrue(result["spawn"])
+        self.assertTrue(GoblinSpawn.objects.filter(token=result["token"]).exists())
+        self.assertNotIn("reward", result)  # 금액은 정산 전에 공개하지 않는다
+
+    def test_second_request_before_interval_does_not_spawn(self):
+        pay.spawn_goblin(self.user, now=self.now)
+        result = pay.spawn_goblin(self.user, now=self.now + timedelta(seconds=5))
+        self.assertFalse(result["spawn"])
+        self.assertGreater(result["retry_in"], 0)
+        self.assertEqual(GoblinSpawn.objects.count(), 1)
+
+    @override_settings(GOBLIN_INTERVAL=(10, 30))
+    def test_spawns_again_after_interval(self):
+        pay.spawn_goblin(self.user, now=self.now)
+        result = pay.spawn_goblin(self.user, now=self.now + timedelta(seconds=31))
+        self.assertTrue(result["spawn"])
+
+    def test_reward_is_within_60_to_300(self):
+        for i in range(60):
+            pay.spawn_goblin(self.user, now=self.now + timedelta(hours=i))
+        rewards = GoblinSpawn.objects.values_list("reward", flat=True)
+        self.assertTrue(all(60 <= r <= 300 for r in rewards))
+
+    def test_no_spawn_when_daily_limit_reached(self):
+        wallet = pay.get_wallet(self.user)
+        PayTransaction.objects.create(
+            user=self.user, kind=PayTransaction.KIND_GOBLIN,
+            amount=3000, balance_after=3000,
+        )
+        result = pay.spawn_goblin(self.user, now=self.now)
+        self.assertFalse(result["spawn"])
+        self.assertEqual(result.get("reason"), "limit")
+        self.assertEqual(wallet.balance, 0)
+
+
+class GoblinClaimTests(TestCase):
+
+    def setUp(self):
+        self.user = make_user("jusang")
+        self.now = timezone.now()
+        self.token = pay.spawn_goblin(self.user, now=self.now)["token"]
+        self.spawn = GoblinSpawn.objects.get(token=self.token)
+
+    def test_claim_adds_server_decided_reward(self):
+        result = pay.claim_goblin(self.user, self.token, now=self.now + timedelta(seconds=2))
+        self.assertEqual(result["amount"], self.spawn.reward)
+        self.assertEqual(pay.get_wallet(self.user).balance, self.spawn.reward)
+        tx = PayTransaction.objects.get(user=self.user)
+        self.assertEqual(tx.kind, PayTransaction.KIND_GOBLIN)
+        self.assertEqual(tx.balance_after, self.spawn.reward)
+
+    def test_double_claim_is_rejected(self):
+        pay.claim_goblin(self.user, self.token, now=self.now + timedelta(seconds=2))
+        with self.assertRaises(pay.PayError):
+            pay.claim_goblin(self.user, self.token, now=self.now + timedelta(seconds=3))
+        self.assertEqual(pay.get_wallet(self.user).balance, self.spawn.reward)
+
+    def test_too_fast_click_is_rejected_as_macro(self):
+        with self.assertRaises(pay.PayError):
+            pay.claim_goblin(self.user, self.token, now=self.now + timedelta(seconds=0.1))
+        self.assertEqual(pay.get_wallet(self.user).balance, 0)
+
+    def test_expired_goblin_is_rejected(self):
+        with self.assertRaises(pay.PayError):
+            pay.claim_goblin(self.user, self.token, now=self.now + timedelta(seconds=60))
+
+    def test_other_users_token_is_not_found(self):
+        other = make_user("other")
+        with self.assertRaises(GoblinSpawn.DoesNotExist):
+            pay.claim_goblin(other, self.token, now=self.now + timedelta(seconds=2))
+
+    def test_reward_is_capped_by_remaining_daily_limit(self):
+        PayTransaction.objects.create(
+            user=self.user, kind=PayTransaction.KIND_GOBLIN,
+            amount=2950, balance_after=2950,
+        )
+        result = pay.claim_goblin(self.user, self.token, now=self.now + timedelta(seconds=2))
+        self.assertEqual(result["amount"], 50)
+        self.assertEqual(pay.today_goblin_total(self.user), 3000)
+
+
+class SendPayTests(TestCase):
+
+    def setUp(self):
+        self.seller = make_user("seller")
+        self.buyer = make_user("buyer")
+        self.product = Product.objects.create(
+            seller=self.seller, title="자전거", content="튼튼함",
+            region="역삼동", price=50000,
+        )
+        self.room = ChatRoom.objects.create(
+            product=self.product, seller=self.seller, buyer=self.buyer,
+        )
+
+    def fund(self, user, amount):
+        wallet = pay.get_wallet(user)
+        wallet.balance = amount
+        wallet.save()
+
+    def test_send_moves_money_and_creates_pay_message(self):
+        self.fund(self.buyer, 1500)
+        message = pay.send_pay(self.buyer, self.room, 1200)
+        self.assertEqual(pay.get_wallet(self.buyer).balance, 300)
+        self.assertEqual(pay.get_wallet(self.seller).balance, 1200)
+        self.assertEqual(message.kind, ChatMessage.KIND_PAY)
+        self.assertIn("1,200원", message.content)
+        kinds = set(PayTransaction.objects.values_list("kind", flat=True))
+        self.assertEqual(kinds, {PayTransaction.KIND_SEND, PayTransaction.KIND_RECEIVE})
+
+    def test_seller_can_send_to_buyer(self):
+        self.fund(self.seller, 1000)
+        pay.send_pay(self.seller, self.room, 1000)
+        self.assertEqual(pay.get_wallet(self.buyer).balance, 1000)
+
+    def test_balance_below_unlock_is_rejected(self):
+        self.fund(self.buyer, 999)
+        with self.assertRaises(pay.PayError):
+            pay.send_pay(self.buyer, self.room, 500)
+        self.assertEqual(pay.get_wallet(self.buyer).balance, 999)
+
+    def test_invalid_amounts_are_rejected(self):
+        self.fund(self.buyer, 2000)
+        for amount in (0, -100, 2001):
+            with self.assertRaises(pay.PayError):
+                pay.send_pay(self.buyer, self.room, amount)
+        self.assertEqual(pay.get_wallet(self.buyer).balance, 2000)
+        self.assertEqual(pay.get_wallet(self.seller).balance, 0)
+
+    def test_non_participant_cannot_send(self):
+        stranger = make_user("stranger")
+        self.fund(stranger, 5000)
+        with self.assertRaises(pay.PayError):
+            pay.send_pay(stranger, self.room, 1000)
+
+
+class GoblinViewTests(TestCase):
+
+    def setUp(self):
+        self.user = make_user("jusang")
+
+    def test_anonymous_spawn_returns_401_json(self):
+        response = self.client.post(reverse("goblin_spawn"))
+        self.assertEqual(response.status_code, 401)
+
+    def test_spawn_then_claim_through_http(self):
+        self.client.force_login(self.user)
+        data = self.client.post(reverse("goblin_spawn")).json()
+        self.assertTrue(data["spawn"])
+        spawn = GoblinSpawn.objects.get(token=data["token"])
+        later = spawn.spawned_at + timedelta(seconds=2)
+        with mock.patch("jmarket.pay.timezone.now", return_value=later):
+            response = self.client.post(reverse("goblin_claim"), {"token": data["token"]})
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json()["amount"], spawn.reward)
+        self.assertEqual(response.json()["balance"], spawn.reward)
+
+    def test_claim_with_unknown_token_is_404(self):
+        self.client.force_login(self.user)
+        response = self.client.post(reverse("goblin_claim"), {"token": str(uuid.uuid4())})
+        self.assertEqual(response.status_code, 404)
+
+    def test_claim_with_malformed_token_is_400(self):
+        self.client.force_login(self.user)
+        response = self.client.post(reverse("goblin_claim"), {"token": "not-a-uuid"})
+        self.assertEqual(response.status_code, 400)
+
+    def test_spawn_requires_post(self):
+        self.client.force_login(self.user)
+        self.assertEqual(self.client.get(reverse("goblin_spawn")).status_code, 405)
+
+
+class PayViewTests(TestCase):
+
+    def setUp(self):
+        self.seller = make_user("seller")
+        self.buyer = make_user("buyer")
+        product = Product.objects.create(
+            seller=self.seller, title="책상", content="원목",
+            region="역삼동", price=30000,
+        )
+        self.room = ChatRoom.objects.create(
+            product=product, seller=self.seller, buyer=self.buyer,
+        )
+        wallet = pay.get_wallet(self.buyer)
+        wallet.balance = 1500
+        wallet.save()
+
+    def test_send_via_form_redirects_to_room(self):
+        self.client.force_login(self.buyer)
+        response = self.client.post(reverse("pay_send", args=[self.room.id]), {"amount": "1000"})
+        self.assertRedirects(response, reverse("chat_room", args=[self.room.id]))
+        self.assertEqual(pay.get_wallet(self.seller).balance, 1000)
+
+    def test_non_numeric_amount_is_rejected(self):
+        self.client.force_login(self.buyer)
+        self.client.post(reverse("pay_send", args=[self.room.id]), {"amount": "abc"})
+        self.assertEqual(pay.get_wallet(self.buyer).balance, 1500)
+
+    def test_stranger_gets_403(self):
+        stranger = make_user("stranger")
+        self.client.force_login(stranger)
+        response = self.client.post(reverse("pay_send", args=[self.room.id]), {"amount": "1000"})
+        self.assertEqual(response.status_code, 403)
+
+    def test_wallet_page_shows_balance_and_history(self):
+        self.client.force_login(self.buyer)
+        pay.send_pay(self.buyer, self.room, 1000)
+        response = self.client.get(reverse("pay_wallet"))
+        self.assertContains(response, "500원")
+        self.assertContains(response, "송금")
+
+    def test_header_shows_balance_chip(self):
+        self.client.force_login(self.buyer)
+        response = self.client.get(reverse("main"))
+        self.assertContains(response, "1,500원")

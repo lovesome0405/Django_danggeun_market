@@ -71,6 +71,8 @@ TEMPLATES = [
                 'django.template.context_processors.request',
                 'django.contrib.auth.context_processors.auth',
                 'django.contrib.messages.context_processors.messages',
+                # 헤더 당근페이 잔액 칩
+                'jmarket.context_processors.wallet_balance',
             ],
         },
     },
@@ -183,3 +185,22 @@ if render_host:
 STATIC_URL = "/static/"
 
 STATIC_ROOT = BASE_DIR / "staticfiles"
+
+# 황금고블린 / 가상 당근페이 (실제 돈과 무관한 시뮬레이션)
+GOBLIN_DEMO_MODE = os.getenv(
+    "GOBLIN_DEMO_MODE",
+    "False"
+).lower() == "true"
+
+# 출현 간격(초): 운영 5~10분, 시연 모드 10~30초
+GOBLIN_INTERVAL = (10, 30) if GOBLIN_DEMO_MODE else (300, 600)
+
+GOBLIN_LIFETIME = 8          # 화면에 머무는 시간(초)
+GOBLIN_CLAIM_GRACE = 3       # 네트워크 지연을 감안한 정산 유예(초)
+GOBLIN_MIN_REACTION = 0.3    # 이보다 빠른 클릭은 매크로로 보고 거부(초)
+GOBLIN_DAILY_LIMIT = 3000    # 하루 획득 한도(원)
+GOBLIN_RARE_CHANCE = 0.1     # 희귀 고블린 확률
+GOBLIN_REWARD = (60, 200)    # 일반 고블린 보상(원)
+GOBLIN_RARE_REWARD = (250, 300)  # 희귀 고블린 보상(원)
+
+PAY_SEND_UNLOCK = 1000       # 송금 가능 최소 잔액(원)
