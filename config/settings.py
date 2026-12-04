@@ -180,11 +180,17 @@ if render_host:
 SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
 
 
+def env_flag(name, default=False):
+    """true/1/yes/on → True, false/0/no/off → False (대소문자·공백 무시)."""
+    value = os.getenv(name)
+    if value is None or not value.strip():
+        return default
+    return value.strip().lower() in ("1", "true", "yes", "on")
+
+
 # 황금고블린 / 가상 당근페이 (실제 돈과 무관한 시뮬레이션)
-GOBLIN_DEMO_MODE = os.getenv(
-    "GOBLIN_DEMO_MODE",
-    "False"
-).lower() == "true"
+# 수업 시연용 프로젝트라 기본값은 시연 모드. 끄려면 GOBLIN_DEMO_MODE=false
+GOBLIN_DEMO_MODE = env_flag("GOBLIN_DEMO_MODE", default=True)
 
 # 출현 간격(초): 운영 5~10분, 시연 모드 10~30초
 GOBLIN_INTERVAL = (10, 30) if GOBLIN_DEMO_MODE else (300, 600)

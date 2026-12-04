@@ -71,6 +71,12 @@ def spawn_goblin(user, now=None):
     with transaction.atomic():
         wallet = _lock_wallet(user)
 
+        # 모드를 바꾼 직후에도 예전(더 긴) 대기에 묶이지 않게 현재 최대 간격으로 자른다
+        latest = now + timedelta(seconds=settings.GOBLIN_INTERVAL[1])
+        if wallet.next_goblin_at and wallet.next_goblin_at > latest:
+            wallet.next_goblin_at = latest
+            wallet.save(update_fields=["next_goblin_at"])
+
         if wallet.next_goblin_at and now < wallet.next_goblin_at:
             return {
                 "spawn": False,

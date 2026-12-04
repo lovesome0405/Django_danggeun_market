@@ -55,6 +55,30 @@ class GoblinSpawnTests(TestCase):
         result = pay.spawn_goblin(self.user, now=self.now + timedelta(seconds=31))
         self.assertTrue(result["spawn"])
 
+    @override_settings(GOBLIN_INTERVAL=(10, 30))
+    def test_wait_from_slower_mode_is_capped_to_current_interval(self):
+        # 일반 모드(5~10분)에서 잡힌 대기가 시연 모드로 바꾼 뒤에도 남아 있으면 안 된다
+        wallet = pay.get_wallet(self.user)
+        wallet.next_goblin_at = self.now + timedelta(seconds=500)
+        wallet.save()
+        waiting = pay.spawn_goblin(self.user, now=self.now)
+        self.assertFalse(waiting["spawn"])
+        self.assertLessEqual(waiting["retry_in"], 30)
+        self.assertTrue(pay.spawn_goblin(self.user, now=self.now + timedelta(seconds=30))["spawn"])
+
+    def test_demo_mode_is_default_and_env_flag_is_lenient(self):
+        from config.settings import env_flag
+        with mock.patch.dict("os.environ", {}, clear=False):
+            import os
+            os.environ.pop("X_FLAG", None)
+            self.assertTrue(env_flag("X_FLAG", default=True))
+            for value in ("1", "true", " TRUE ", "yes", "on"):
+                os.environ["X_FLAG"] = value
+                self.assertTrue(env_flag("X_FLAG", default=False), value)
+            for value in ("0", "false", "off", "no"):
+                os.environ["X_FLAG"] = value
+                self.assertFalse(env_flag("X_FLAG", default=True), value)
+
     def test_reward_is_within_60_to_300(self):
         for i in range(60):
             pay.spawn_goblin(self.user, now=self.now + timedelta(hours=i))
