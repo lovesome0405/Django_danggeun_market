@@ -148,5 +148,10 @@ urlpatterns = [
             views.state,
             name="state"
         ),
-]
 
+        path(
+            "healthz/",
+            views.healthz,
+            name="healthz"
+        ),
+]
