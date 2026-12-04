@@ -315,3 +315,26 @@ class ConcurrencyTests(TransactionTestCase):
         self.assertEqual(len(successes), 2)  # 2,500 → 1,500 → 500 (1,000 미만이라 잠김)
         self.assertEqual(pay.get_wallet(buyer).balance, 500)
         self.assertEqual(pay.get_wallet(seller).balance, 2000)
+
+
+@skipUnless(connection.vendor == "postgresql", "RLS는 PostgreSQL(Supabase) 기능이다")
+class RowLevelSecurityTests(TestCase):
+    """Supabase Data API(anon key)로 테이블에 직접 접근하지 못하게 모든 public 테이블에 RLS를 켠다."""
+
+    def test_every_public_table_has_rls_enabled(self):
+        with connection.cursor() as cursor:
+            cursor.execute(
+                "select c.relname from pg_class c "
+                "join pg_namespace n on n.oid = c.relnamespace "
+                "where n.nspname = current_schema() and c.relkind = 'r' "
+                "and not c.relrowsecurity"
+            )
+            unprotected = [row[0] for row in cursor.fetchall()]
+        self.assertEqual(unprotected, [])
+
+    def test_django_still_reads_and_writes_as_table_owner(self):
+        user = make_user("owner-check")
+        wallet = pay.get_wallet(user)
+        wallet.balance = 10
+        wallet.save()
+        self.assertEqual(Wallet.objects.get(user=user).balance, 10)
