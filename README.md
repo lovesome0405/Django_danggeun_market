@@ -44,6 +44,11 @@ GOBLIN_DEMO_MODE=false python manage.py runserver
 
 모드를 바꾼 뒤에도 예전의 긴 대기는 새 최대 간격으로 줄어들어 바로 반영된다.
 
+> **정식 출시 계획:** 현재 배포본은 시연을 위해 10~30초 간격을 유지한다.
+> 정식 출시 때는 Render 환경변수에 `GOBLIN_DEMO_MODE=false`를 넣어 **5~10분 간격**으로 되돌리고,
+> 필요하면 `config/settings.py`의 `GOBLIN_INTERVAL` 운영값(현재 300~600초)을 서비스 지표에 맞춰 조정한다.
+> 하루 보상 한도(3,000원)·희귀 확률(10%)도 같은 파일에서 함께 점검한다.
+
 ## 테스트
 
 SQLite 메모리 DB를 쓰는 테스트 설정으로 돌린다 (운영 DB·Supabase 키 불필요).
