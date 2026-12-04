@@ -8,6 +8,7 @@ class MarketConfig(AppConfig):
 
     def ready(self):
         from .db_security import enable_rls_after_migrate
+        from . import level  # noqa: F401  거래완료 경험치 훅 등록
 
         post_migrate.connect(
             enable_rls_after_migrate,

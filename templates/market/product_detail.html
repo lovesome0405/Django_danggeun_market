@@ -1,5 +1,5 @@
 {% extends 'market/base.html' %}
-{% load static %}
+{% load static level_tags %}
 {% block title %}{{ product.title }} | 당근 UI 클론{% endblock %}
 {% block body_class %}wide-page detail-page{% endblock %}
 {% block extra_css %}
@@ -43,6 +43,7 @@
                     </span>
                     <div>
                         <strong>{{ product.seller.username }}</strong>
+                        {% level_badge product.seller %}
                         <p>{{ product.region }}</p>
                     </div>
                     <span class="seller-label">판매자</span>

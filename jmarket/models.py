@@ -369,3 +369,161 @@ class GoblinAd(models.Model):
 
     def __str__(self):
         return f"{self.product.title} 광고 (남은 노출 {self.shows_left})"
+
+
+class UserLevel(models.Model):
+    """인벤식 레벨: 경험치(신뢰)는 당근페이(재화)와 따로 쌓인다."""
+
+    user = models.OneToOneField(
+        User,
+        on_delete=models.CASCADE,
+        related_name="level"
+    )
+
+    exp = models.PositiveIntegerField(
+        default=0
+    )
+
+    last_attendance = models.DateField(
+        null=True,
+        blank=True
+    )
+
+    def __str__(self):
+        return f"{self.user.username} {self.exp}EXP"
+
+
+class ExpLog(models.Model):
+
+    KIND_TRADE = "trade"
+    KIND_REVIEW = "review"
+    KIND_PRAISE = "praise"
+    KIND_ATTENDANCE = "attendance"
+    KIND_POST = "post"
+    KIND_CHOICES = [
+        (KIND_TRADE, "거래완료"),
+        (KIND_REVIEW, "받은 후기"),
+        (KIND_PRAISE, "받은 칭찬"),
+        (KIND_ATTENDANCE, "출석"),
+        (KIND_POST, "판매글 등록"),
+    ]
+
+    user = models.ForeignKey(
+        User,
+        on_delete=models.CASCADE,
+        related_name="exp_logs"
+    )
+
+    kind = models.CharField(
+        max_length=20,
+        choices=KIND_CHOICES
+    )
+
+    # 실제로 반영된 양 (0 아래로 못 내려가서 요청보다 작을 수 있다)
+    amount = models.IntegerField()
+
+    memo = models.CharField(
+        max_length=100,
+        blank=True
+    )
+
+    product = models.ForeignKey(
+        Product,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="exp_logs"
+    )
+
+    created_at = models.DateTimeField(
+        auto_now_add=True
+    )
+
+    class Meta:
+        ordering = ["-created_at", "-id"]
+
+    def __str__(self):
+        return f"{self.user.username} {self.kind} {self.amount:+d}"
+
+
+class TradeReview(models.Model):
+
+    RATING_BEST = "best"
+    RATING_GOOD = "good"
+    RATING_BAD = "bad"
+    RATING_CHOICES = [
+        (RATING_BEST, "최고예요"),
+        (RATING_GOOD, "좋아요"),
+        (RATING_BAD, "별로예요"),
+    ]
+
+    product = models.ForeignKey(
+        Product,
+        on_delete=models.CASCADE,
+        related_name="trade_reviews"
+    )
+
+    reviewer = models.ForeignKey(
+        User,
+        on_delete=models.CASCADE,
+        related_name="reviews_written"
+    )
+
+    reviewee = models.ForeignKey(
+        User,
+        on_delete=models.CASCADE,
+        related_name="reviews_received"
+    )
+
+    rating = models.CharField(
+        max_length=10,
+        choices=RATING_CHOICES
+    )
+
+    praise_time = models.BooleanField(
+        default=False,
+        verbose_name="시간 약속을 잘 지켜요"
+    )
+
+    praise_kind = models.BooleanField(
+        default=False,
+        verbose_name="친절하고 매너가 좋아요"
+    )
+
+    praise_desc = models.BooleanField(
+        default=False,
+        verbose_name="상품 설명과 실제가 같아요"
+    )
+
+    comment = models.CharField(
+        max_length=300,
+        blank=True
+    )
+
+    created_at = models.DateTimeField(
+        auto_now_add=True
+    )
+
+    class Meta:
+        # jmarket_review는 기존 학교 버전 테이블이라 이름을 따로 쓴다
+        db_table = "jmarket_tradereview"
+        ordering = ["-created_at", "-id"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["product", "reviewer"],
+                name="tradereview_once_per_product"
+            ),
+        ]
+
+    PRAISE_FIELDS = ("praise_time", "praise_kind", "praise_desc")
+
+    @property
+    def praise_labels(self):
+        return [
+            self._meta.get_field(name).verbose_name
+            for name in self.PRAISE_FIELDS
+            if getattr(self, name)
+        ]
+
+    def __str__(self):
+        return f"{self.reviewer} → {self.reviewee} {self.rating}"

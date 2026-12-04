@@ -114,6 +114,12 @@ urlpatterns = [
         ),
 
         path(
+            "products/<int:product_id>/review/",
+            views.review_write,
+            name="review_write"
+        ),
+
+        path(
             "me/",
             views.my_page,
             name="my_page"

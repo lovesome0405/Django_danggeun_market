@@ -1,0 +1,443 @@
+/* ───────── 레벨 배지 (인벤식 단계: 씨앗 → 황금당근) ───────── */
+.level-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 2px 8px 2px 4px;
+  border-radius: 999px;
+  background: #f2f3f5;
+  color: #4d5560;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.5;
+  vertical-align: middle;
+  white-space: nowrap;
+}
+.level-badge b {
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+.level-badge .level-icon {
+  width: 18px;
+  height: 18px;
+  flex: none;
+}
+.level-badge.tier-sprout {
+  background: #eaf7ec;
+  color: #2a7a3a;
+}
+.level-badge.tier-carrot {
+  background: #fff0e5;
+  color: #c24f00;
+}
+.level-badge.tier-bigcarrot {
+  background: #ffe3cc;
+  color: #a83f00;
+  box-shadow: inset 0 0 0 1px #ffb27a;
+}
+.level-badge.tier-golden {
+  background: linear-gradient(90deg, #fff3b0, #ffd54a);
+  color: #7a4a00;
+  box-shadow: inset 0 0 0 1px #e0a800;
+}
+.seller-profile .level-badge {
+  margin-top: 4px;
+}
+.chat-room-heading h1 .level-badge {
+  margin-left: 4px;
+  font-size: 11px;
+}
+
+/* ───────── 나의 당근: 레벨 카드 ───────── */
+.level-card {
+  padding: 24px 28px;
+  display: grid;
+  gap: 16px;
+}
+.level-head {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.level-emblem {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 56px;
+  height: 56px;
+  border-radius: 16px;
+  background: #f2f3f5;
+}
+.level-emblem .level-icon {
+  width: 40px;
+  height: 40px;
+}
+.tier-sprout .level-emblem { background: #eaf7ec; }
+.tier-carrot .level-emblem { background: #fff0e5; }
+.tier-bigcarrot .level-emblem { background: #ffe3cc; }
+.tier-golden .level-emblem {
+  background: linear-gradient(135deg, #fff6cc, #ffd54a);
+  box-shadow: 0 0 0 2px #fff, 0 0 0 4px #ffc928;
+}
+.level-head > div {
+  flex: 1;
+  min-width: 0;
+}
+.level-head h2 {
+  margin: 0;
+  font-size: 22px;
+  font-weight: 850;
+  letter-spacing: -0.5px;
+}
+.level-head h2 span {
+  margin-left: 4px;
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--orange);
+}
+.level-head p {
+  margin: 2px 0 0;
+  font-size: 13px;
+  color: var(--muted);
+}
+.level-exp {
+  font-size: 24px;
+  font-weight: 850;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.level-exp small {
+  font-size: 12px;
+  color: var(--muted);
+}
+.level-card .meter-track {
+  height: 10px;
+  border-radius: 999px;
+  background: #f0f1f3;
+  overflow: hidden;
+}
+.level-card .meter-fill {
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, #ffa24d, var(--orange));
+}
+.tier-steps {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.tier-steps li {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 8px 4px;
+  border-radius: 10px;
+  color: #a1a8b2;
+  font-size: 12px;
+  font-weight: 700;
+  text-align: center;
+  opacity: 0.55;
+}
+.tier-steps li span {
+  display: flex;
+  flex-direction: column;
+}
+.tier-steps li small {
+  font-size: 11px;
+  font-weight: 500;
+}
+.tier-steps .level-icon {
+  width: 26px;
+  height: 26px;
+}
+.tier-steps li.is-current {
+  background: #fff4ea;
+  color: var(--text);
+  opacity: 1;
+  box-shadow: inset 0 0 0 1.5px var(--orange);
+}
+.level-columns {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 24px;
+  padding-top: 8px;
+  border-top: 1px solid var(--line);
+}
+.level-columns h3 {
+  margin: 8px 0 10px;
+  font-size: 15px;
+  font-weight: 800;
+}
+.review-counts {
+  display: flex;
+  gap: 6px;
+  margin: 0 0 10px;
+  padding: 0;
+  list-style: none;
+}
+.review-counts li {
+  flex: 1;
+  padding: 8px;
+  border-radius: 10px;
+  background: #f7f8f9;
+  font-size: 12px;
+  color: #4d5560;
+  text-align: center;
+}
+.review-counts b {
+  display: block;
+  font-size: 18px;
+  color: var(--text);
+}
+.review-counts .is-best b { color: var(--orange); }
+.review-counts .is-bad b { color: #69717d; }
+.review-list,
+.exp-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.review-list li {
+  padding: 10px 0;
+  border-bottom: 1px solid var(--line);
+  font-size: 13px;
+}
+.review-list p {
+  margin: 4px 0;
+  color: #4d5560;
+  overflow-wrap: anywhere;
+}
+.praise-chip {
+  display: inline-block;
+  margin: 4px 4px 0 0;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: #fff0e5;
+  color: #c24f00;
+  font-size: 11px;
+  font-weight: 600;
+}
+.exp-list li {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--line);
+  font-size: 13px;
+}
+.exp-list li span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.exp-list small {
+  color: var(--muted);
+}
+.exp-list b {
+  color: #2a7a3a;
+  font-variant-numeric: tabular-nums;
+}
+.exp-list b.is-minus {
+  color: #d93a2b;
+}
+.level-empty,
+.level-rules {
+  margin: 8px 0 0;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+/* ───────── 거래 후기 작성 ───────── */
+.review-page {
+  width: 560px;
+  max-width: calc(100% - 32px);
+  margin: 16px auto 80px;
+}
+.review-form {
+  display: grid;
+  gap: 16px;
+  padding: 28px;
+}
+.review-form h1 {
+  margin: 0;
+  font-size: 22px;
+  font-weight: 800;
+  overflow-wrap: anywhere;
+}
+.review-product,
+.review-reviewee,
+.review-note {
+  margin: 0;
+  font-size: 13px;
+  color: var(--muted);
+}
+.review-form fieldset {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.rating-choices {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+.rating-choice {
+  position: relative;
+}
+.rating-choice input {
+  position: absolute;
+  opacity: 0;
+  inset: 0;
+}
+.rating-choice span {
+  display: block;
+  padding: 14px 8px;
+  border: 1.5px solid var(--line);
+  border-radius: 12px;
+  font-weight: 700;
+  text-align: center;
+  cursor: pointer;
+}
+.rating-choice input:checked + span {
+  border-color: var(--orange);
+  background: #fff4ea;
+  color: #c24f00;
+}
+.rating-choice.is-bad input:checked + span {
+  border-color: #69717d;
+  background: #f2f3f5;
+  color: #4d5560;
+}
+.rating-choice input:focus-visible + span {
+  outline: 2px solid var(--orange);
+  outline-offset: 2px;
+}
+.praise-choices {
+  display: grid;
+  gap: 8px;
+}
+.praise-choices legend {
+  margin-bottom: 8px;
+  font-weight: 700;
+}
+.praise-choices legend small,
+.review-comment small {
+  font-weight: 500;
+  color: var(--muted);
+}
+.praise-choices label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+}
+.review-form:has(input[value="bad"]:checked) .praise-choices {
+  opacity: 0.4;
+}
+.review-comment {
+  display: grid;
+  gap: 6px;
+  font-weight: 700;
+}
+.review-comment textarea {
+  width: 100%;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  font: inherit;
+  font-weight: 400;
+  resize: vertical;
+}
+.review-form .form-error {
+  margin: 0;
+  color: #d93a2b;
+  font-size: 13px;
+  font-weight: 600;
+}
+.review-link {
+  margin-top: 10px;
+}
+.review-sent {
+  margin-top: 8px;
+  color: #2a7a3a;
+  font-weight: 600;
+}
+
+/* 모바일에서는 사이드바가 숨으므로 거래 상태·후기를 대화 위에 보여준다 */
+.chat-mobile-trade {
+  display: none;
+}
+@media (max-width: 600px) {
+  .chat-mobile-trade {
+    display: block;
+    padding: 0 16px;
+    border-bottom: 1px solid var(--line);
+  }
+  .chat-mobile-trade .room-trade-state {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: center;
+    gap: 6px 8px;
+    margin: 10px 0;
+    padding: 10px 12px;
+  }
+  .chat-mobile-trade .room-trade-state > p {
+    margin: 0;
+  }
+  .chat-mobile-trade .room-trade-state > form,
+  .chat-mobile-trade .room-trade-state > .review-link {
+    grid-column: 1 / -1;
+    margin: 2px 0 0;
+  }
+}
+
+/* ───────── 출석 알림 ───────── */
+.attendance-toast {
+  position: fixed;
+  left: 50%;
+  bottom: 24px;
+  z-index: 60;
+  margin: 0;
+  padding: 10px 18px;
+  border-radius: 999px;
+  background: #212124;
+  color: #fff;
+  font-size: 14px;
+  font-weight: 600;
+  translate: -50% 0;
+  pointer-events: none;
+  animation: attendance-out 3.6s ease-in forwards;
+}
+@keyframes attendance-out {
+  0% { opacity: 0; translate: -50% 12px; }
+  10%, 80% { opacity: 1; translate: -50% 0; }
+  100% { opacity: 0; translate: -50% 0; }
+}
+
+@media (max-width: 768px) {
+  .level-card {
+    padding: 20px;
+  }
+  .level-columns {
+    grid-template-columns: 1fr;
+    gap: 8px;
+  }
+  .tier-steps li {
+    font-size: 11px;
+    padding: 6px 2px;
+  }
+  .level-head h2 {
+    font-size: 19px;
+  }
+  .level-exp {
+    font-size: 19px;
+  }
+  .review-form {
+    padding: 20px;
+  }
+}

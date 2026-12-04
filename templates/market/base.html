@@ -15,6 +15,7 @@
               href="{% static 'market/images/carrot.svg' %}">
         <link rel="stylesheet" href="{% static 'market/css/common.css' %}">
         <link rel="stylesheet" href="{% static 'market/css/pay.css' %}">
+        <link rel="stylesheet" href="{% static 'market/css/level.css' %}">
         {% block extra_css %}{% endblock %}
         <script src="{% static 'market/js/common.js' %}" defer></script>
         {% if user.is_authenticated %}
@@ -116,6 +117,9 @@
         {% block dialogs %}{% endblock %}
         {% if user.is_authenticated %}
             {% include 'market/goblin.html' %}
+            {% if attendance_exp %}
+                <p class="attendance-toast" role="status">오늘 첫 방문! 출석 경험치 +{{ attendance_exp }}</p>
+            {% endif %}
         {% endif %}
     </body>
 </html>

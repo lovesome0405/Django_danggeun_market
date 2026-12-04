@@ -32,22 +32,22 @@
 ### Task A: 거래 상태
 **Files:** `jmarket/models.py`, `jmarket/migrations/0005_product_status.py`, `jmarket/trade.py`, `jmarket/views.py`, `jmarket/urls.py`, 템플릿(product_card/detail/list, chat_room), `jmarket/tests.py`
 **Produces:** `Product.STATUS_*`, `Product.reserved_buyer`; `trade.change_status(product, actor, status, buyer=None) -> Product` (`TradeError`); URL `product_status` (POST `status`, 선택 `room_id`)
-- [ ] 테스트: 예약/완료/되돌리기, 비판매자 403, 판매자=구매자 거부, 완료 상품 채팅 시작 차단, hide_sold 필터
-- [ ] 마이그레이션(PostgreSQL IF NOT EXISTS + 제약), 구현, SQLite·PostgreSQL 통과, 커밋
+- [x] 테스트: 예약/완료/되돌리기, 비판매자 403, 판매자=구매자 거부, 완료 상품 채팅 시작 차단, hide_sold 필터
+- [x] 마이그레이션(PostgreSQL IF NOT EXISTS + 제약), 구현, SQLite·PostgreSQL 통과, 커밋
 
 ### Task ①: 고블린 광고
 **Files:** `jmarket/models.py`(GoblinAd, GoblinSpawn.ad, PayTransaction.KIND_AD), migration, `jmarket/pay.py`, views/urls, `goblin.js`, `goblin.html`, `pay.css`, product_detail
 **Produces:** `pay.buy_goblin_ad(user, product) -> GoblinAd`; `spawn_goblin` 응답에 `ad` 객체; `claim_goblin` 응답에 `ad_url`
-- [ ] 테스트: 구매 시 500원 차감·노출 5회, 다른 사용자 출현 시 광고 부착·횟수 감소, 본인에게 미부착, 정산 시 catches+1, 거부 케이스
-- [ ] 구현, 통과, 브라우저 확인, 커밋
+- [x] 테스트: 구매 시 500원 차감·노출 5회, 다른 사용자 출현 시 광고 부착·횟수 감소, 본인에게 미부착, 정산 시 catches+1, 거부 케이스
+- [x] 구현, 통과, 브라우저 확인, 커밋
 
 ### Task B: 나의 당근
 **Files:** views/urls(`my_page` → `/me/`), `templates/market/my_page.html`, base 계정 메뉴 링크
-- [ ] 테스트: 탭별 목록(판매중/예약중/완료/구매/찜) 내용
-- [ ] 구현, 통과, 커밋
+- [x] 테스트: 탭별 목록(판매중/예약중/완료/구매/찜) 내용
+- [x] 구현, 통과, 커밋
 
 ### Task C: 후기 + 레벨
 **Files:** models(TradeReview, UserLevel, ExpLog), migration, `jmarket/level.py`, trade.py(완료 시 EXP), views/urls(`review_write`), 템플릿(review_form, 레벨 배지 partial), context processor(출석)
 **Produces:** `level.add_exp(user, kind, amount, memo='') -> UserLevel`, `level.level_info(exp) -> dict(level, tier, tier_key, exp, floor, next, percent)`, `level.daily_attendance(user)`
-- [ ] 테스트: 레벨 공식(49→1, 50→2, 500→5, 2250→10), 완료 시 양쪽 +30 1회, 후기 점수·칭찬, 0 하한, 출석 1일 1회, 판매글 1일 5회, 후기 권한·중복
-- [ ] 구현, 통과, 브라우저 확인, 커밋 → PR
+- [x] 테스트: 레벨 공식(49→1, 50→2, 500→5, 2250→10), 완료 시 양쪽 +30 1회, 후기 점수·칭찬, 0 하한, 출석 1일 1회, 판매글 1일 5회, 후기 권한·중복
+- [x] 구현, 통과, 브라우저 확인, 커밋 → PR

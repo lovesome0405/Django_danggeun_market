@@ -30,6 +30,9 @@ from .models import (
     PayTransaction,
     GoblinSpawn,
     GoblinAd,
+    UserLevel,
+    ExpLog,
+    TradeReview,
 )
 
 
@@ -94,3 +97,25 @@ class GoblinSpawnAdmin(admin.ModelAdmin):
 class GoblinAdAdmin(admin.ModelAdmin):
 
     list_display = ["product", "seller", "shows_left", "shows", "catches", "created_at"]
+
+
+@admin.register(UserLevel)
+class UserLevelAdmin(admin.ModelAdmin):
+
+    list_display = ["user", "exp", "last_attendance"]
+    search_fields = ["user__username"]
+
+
+@admin.register(ExpLog)
+class ExpLogAdmin(admin.ModelAdmin):
+
+    list_display = ["user", "kind", "amount", "memo", "created_at"]
+    list_filter = ["kind"]
+    search_fields = ["user__username"]
+
+
+@admin.register(TradeReview)
+class TradeReviewAdmin(admin.ModelAdmin):
+
+    list_display = ["product", "reviewer", "reviewee", "rating", "created_at"]
+    list_filter = ["rating"]

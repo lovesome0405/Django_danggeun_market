@@ -8,4 +8,10 @@ def wallet_balance(request):
 
     from .pay import get_wallet
 
-    return {"wallet_balance": get_wallet(user).balance}
+    from .level import daily_attendance
+
+    # 하루 첫 화면에서 출석 경험치를 주고, 그 화면에만 알림을 띄운다
+    return {
+        "wallet_balance": get_wallet(user).balance,
+        "attendance_exp": daily_attendance(user),
+    }

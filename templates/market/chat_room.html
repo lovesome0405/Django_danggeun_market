@@ -1,5 +1,5 @@
 {% extends 'market/base.html' %}
-{% load static %}
+{% load static level_tags %}
 {% block title %}{{ room.product.title }} 채팅 | 학습용 클론{% endblock %}
 {% block body_class %}wide-page chat-page{% endblock %}
 {% block extra_css %}
@@ -38,38 +38,7 @@
             <h3>{{ room.product.title }}</h3>
             <strong class="room-product-price">{{ room.product.price|floatformat:'0g' }}원</strong>
             <p>{{ room.product.region }}</p>
-            <div class="trade-state room-trade-state">
-                <span class="status-badge is-{{ room.product.status }}">{{ room.product.get_status_display }}</span>
-                {% if user == room.seller %}
-                    {% if room.product.status == 'sold' %}
-                        <p>{{ room.product.reserved_buyer.username|default:'이웃' }}님과 거래를 완료했어요.</p>
-                    {% else %}
-                        <p>
-                            {% if room.product.status == 'reserved' and room.product.reserved_buyer_id == room.buyer_id %}
-                                이 이웃과 예약중이에요.
-                            {% elif room.product.status == 'reserved' %}
-                                다른 이웃({{ room.product.reserved_buyer.username }})과 예약중이에요.
-                            {% else %}
-                                거래가 정해지면 상태를 바꿔주세요.
-                            {% endif %}
-                        </p>
-                        <form method="post" action="{% url 'product_status' room.product.id %}" class="trade-buttons">
-                            {% csrf_token %}
-                            <input type="hidden" name="room_id" value="{{ room.id }}">
-                            {% if room.product.status == 'reserved' and room.product.reserved_buyer_id == room.buyer_id %}
-                                <button class="button button-light" type="submit" name="status" value="selling">예약 취소</button>
-                            {% else %}
-                                <button class="button button-light" type="submit" name="status" value="reserved">예약중으로</button>
-                            {% endif %}
-                            <button class="button button-orange" type="submit" name="status" value="sold">거래완료</button>
-                        </form>
-                    {% endif %}
-                {% elif room.product.reserved_buyer_id == user.id %}
-                    <p>
-                        {% if room.product.status == 'sold' %}거래를 완료했어요.{% else %}나와 예약중이에요.{% endif %}
-                    </p>
-                {% endif %}
-            </div>
+            {% include 'market/chat_trade_state.html' %}
             <dl>
                 <div>
                     <dt>판매자</dt>
@@ -102,11 +71,8 @@
             </span>
             <div>
                 <h1>
-                    {% if user == room.seller %}
-                        {{ room.buyer.username }}
-                    {% else %}
-                        {{ room.seller.username }}
-                    {% endif %}
+                    {{ partner.username }}
+                    {% level_badge partner %}
                 </h1>
                 <p>{{ room.product.region }}</p>
             </div>
@@ -122,6 +88,9 @@
                 <use href="#icon-chevron" />
             </svg>
         </a>
+        <div class="chat-mobile-trade">
+            {% include 'market/chat_trade_state.html' %}
+        </div>
         <div id="chat-log"
              class="chat-log"
              role="log"

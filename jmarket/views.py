@@ -14,6 +14,7 @@ from django.http import JsonResponse
 from django.views.decorators.http import require_POST
 from django.core.exceptions import PermissionDenied
 from django.core.paginator import Paginator
+from django.db import transaction
 from django.db.models import Count, F, Q, Sum
 from django.utils import timezone
 
@@ -22,9 +23,12 @@ from .models import (
     Wishlist,
     ChatRoom,
     GoblinSpawn,
+    TradeReview,
 )
+from . import level
 from . import pay
 from . import trade
+from django.db import IntegrityError
 
 from django.contrib import messages
 
@@ -200,6 +204,9 @@ def product_create(request):
                 )
 
             product.save()
+
+            if level.reward_post(request.user, product):
+                messages.success(request, f"판매글을 올렸어요! 경험치 +{level.POST_EXP}")
 
             return redirect(
                 "product_detail",
@@ -480,6 +487,87 @@ def chat_list(request):
         }
     )
 
+def _review_target(product, user):
+    """거래완료 상품의 판매자↔구매자만 서로 후기를 쓴다. 상대방을 돌려준다."""
+
+    if product.status != Product.STATUS_SOLD or product.reserved_buyer_id is None:
+        return None
+    if user.id == product.seller_id:
+        return product.reserved_buyer
+    if user.id == product.reserved_buyer_id:
+        return product.seller
+    return None
+
+
+@login_required
+def review_write(request, product_id):
+
+    product = get_object_or_404(
+        Product.objects.select_related("seller", "reserved_buyer"),
+        id=product_id
+    )
+
+    if request.user.id not in (product.seller_id, product.reserved_buyer_id):
+        raise PermissionDenied
+
+    reviewee = _review_target(product, request.user)
+    if reviewee is None:
+        messages.error(request, "거래완료된 상품에만 후기를 남길 수 있어요.")
+        return redirect("product_detail", product_id=product.id)
+
+    if product.trade_reviews.filter(reviewer=request.user).exists():
+        messages.info(request, "이미 후기를 보냈어요.")
+        return redirect("product_detail", product_id=product.id)
+
+    ratings = TradeReview.RATING_CHOICES
+    praises = [
+        (name, TradeReview._meta.get_field(name).verbose_name)
+        for name in TradeReview.PRAISE_FIELDS
+    ]
+    context = {
+        "product": product,
+        "reviewee": reviewee,
+        "ratings": ratings,
+        "praises": praises,
+        "selected": request.POST.get("rating", ""),
+        "comment": request.POST.get("comment", "")[:300],
+    }
+
+    if request.method == "POST":
+        rating = request.POST.get("rating")
+        if rating not in {value for value, _ in ratings}:
+            context["error"] = "거래 평가를 골라주세요."
+            return render(request, "market/review_form.html", context)
+
+        # 별로예요에는 칭찬을 붙이지 않는다
+        praise = {
+            name: rating != TradeReview.RATING_BAD and request.POST.get(name) == "on"
+            for name, _ in praises
+        }
+        try:
+            with transaction.atomic():
+                review = TradeReview.objects.create(
+                    product=product,
+                    reviewer=request.user,
+                    reviewee=reviewee,
+                    rating=rating,
+                    comment=context["comment"].strip(),
+                    **praise,
+                )
+                level.reward_review(review)
+        except IntegrityError:
+            messages.info(request, "이미 후기를 보냈어요.")
+            return redirect("product_detail", product_id=product.id)
+
+        messages.success(request, f"{reviewee.username}님에게 후기를 보냈어요.")
+        room = product.chat_rooms.filter(buyer=product.reserved_buyer).first()
+        if room:
+            return redirect("chat_room", room_id=room.id)
+        return redirect("product_detail", product_id=product.id)
+
+    return render(request, "market/review_form.html", context)
+
+
 @login_required
 def chat_room(request, room_id):
 
@@ -512,6 +600,8 @@ def chat_room(request, room_id):
             "room": room,
             "chat_messages": chat_messages,
             "partner": room.buyer if request.user == room.seller else room.seller,
+            "can_review": _review_target(room.product, request.user) is not None,
+            "my_review": room.product.trade_reviews.filter(reviewer=request.user).first(),
             "pay_unlock": settings.PAY_SEND_UNLOCK,
             "unlock_percent": min(
                 100,
@@ -676,6 +766,16 @@ def my_page(request):
             "tabs": tabs,
             "products": products,
             "wallet": pay.get_wallet(request.user),
+            "level": level.info_for(request.user),
+            "tier_steps": [
+                (key, name, start) for start, key, name in reversed(level.TIERS)
+            ],
+            "exp_logs": request.user.exp_logs.select_related("product")[:10],
+            "review_counts": {
+                row["rating"]: row["n"]
+                for row in request.user.reviews_received.values("rating").annotate(n=Count("id"))
+            },
+            "reviews": request.user.reviews_received.select_related("reviewer", "product")[:5],
         }
     )
 
