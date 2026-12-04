@@ -35,13 +35,14 @@ python manage.py runserver
 
 ### 시연 모드
 
-고블린 출현 간격을 5~10분에서 10~30초로 줄인다.
+수업 시연용이라 **기본값이 시연 모드**다: 고블린이 10~30초마다 나온다.
+운영 간격(5~10분)으로 돌리려면 환경변수 `GOBLIN_DEMO_MODE=false`를 준다 (`0`, `no`, `off`도 같다).
 
 ```bash
-GOBLIN_DEMO_MODE=true python manage.py runserver
+GOBLIN_DEMO_MODE=false python manage.py runserver
 ```
 
-Render에서는 환경변수 `GOBLIN_DEMO_MODE=true`를 추가하면 된다.
+모드를 바꾼 뒤에도 예전의 긴 대기는 새 최대 간격으로 줄어들어 바로 반영된다.
 
 ## 테스트
 
