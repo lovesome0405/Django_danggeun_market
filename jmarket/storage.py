@@ -9,10 +9,21 @@ SUPABASE_KEY = os.getenv("SUPABASE_SERVICE_ROLE_KEY")
 
 BUCKET_NAME = "product-images"
 
-supabase = create_client(
-    SUPABASE_URL,
-    SUPABASE_KEY
-)
+_client = None
+
+
+def get_supabase():
+    """첫 업로드 때 클라이언트를 만든다 (키 없는 테스트 환경에서도 앱이 뜨도록)."""
+
+    global _client
+
+    if _client is None:
+        _client = create_client(
+            SUPABASE_URL,
+            SUPABASE_KEY
+        )
+
+    return _client
 
 
 def upload_product_image(uploaded_file, user_id):
@@ -30,6 +41,8 @@ def upload_product_image(uploaded_file, user_id):
     file_path = (
         f"products/{user_id}/{file_name}"
     )
+
+    supabase = get_supabase()
 
     supabase.storage.from_(
         BUCKET_NAME

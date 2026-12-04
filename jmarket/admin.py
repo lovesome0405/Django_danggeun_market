@@ -26,6 +26,9 @@ from .models import (
     Wishlist,
     ChatRoom,
     ChatMessage,
+    Wallet,
+    PayTransaction,
+    GoblinSpawn,
 )
 
 
@@ -60,3 +63,26 @@ class ProductAdmin(admin.ModelAdmin):
 admin.site.register(Wishlist)
 admin.site.register(ChatRoom)
 admin.site.register(ChatMessage)
+
+
+@admin.register(Wallet)
+class WalletAdmin(admin.ModelAdmin):
+
+    list_display = ["user", "balance", "next_goblin_at"]
+    search_fields = ["user__username"]
+
+
+@admin.register(PayTransaction)
+class PayTransactionAdmin(admin.ModelAdmin):
+
+    list_display = ["user", "kind", "amount", "balance_after", "counterpart", "created_at"]
+    list_filter = ["kind", "created_at"]
+    search_fields = ["user__username"]
+
+
+@admin.register(GoblinSpawn)
+class GoblinSpawnAdmin(admin.ModelAdmin):
+
+    list_display = ["user", "reward", "is_rare", "spawned_at", "claimed_at"]
+    list_filter = ["is_rare", "spawned_at"]
+    search_fields = ["user__username"]

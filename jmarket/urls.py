@@ -90,6 +90,36 @@ urlpatterns = [
         ),
 
         path(
+            "chats/<int:room_id>/pay/",
+            views.pay_send,
+            name="pay_send"
+        ),
+
+        path(
+            "pay/",
+            views.pay_wallet,
+            name="pay_wallet"
+        ),
+
+        path(
+            "pay/balance/",
+            views.pay_balance,
+            name="pay_balance"
+        ),
+
+        path(
+            "pay/goblin/spawn/",
+            views.goblin_spawn,
+            name="goblin_spawn"
+        ),
+
+        path(
+            "pay/goblin/claim/",
+            views.goblin_claim,
+            name="goblin_claim"
+        ),
+
+        path(
             "state/",
             views.state,
             name="state"

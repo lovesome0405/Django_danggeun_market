@@ -1,0 +1,67 @@
+{# 황금고블린 레이어: 로그인 사용자에게만 base.html에서 include 된다. #}
+<div class="goblin-layer"
+     id="goblin-layer"
+     data-spawn-url="{% url 'goblin_spawn' %}"
+     data-claim-url="{% url 'goblin_claim' %}"
+     data-csrf="{{ csrf_token }}">
+    <button type="button" class="goblin" hidden aria-label="황금고블린 잡기">
+        <span class="goblin-flip">
+            <svg class="goblin-body"
+                 viewBox="0 0 120 120"
+                 xmlns="http://www.w3.org/2000/svg"
+                 aria-hidden="true">
+                <defs>
+                    <linearGradient id="goblin-gold" x1="0" y1="0" x2="0" y2="1">
+                        <stop offset="0" stop-color="#fff0a8" />
+                        <stop offset=".45" stop-color="#ffc928" />
+                        <stop offset="1" stop-color="#d98c00" />
+                    </linearGradient>
+                    <linearGradient id="goblin-gold-dark" x1="0" y1="0" x2="1" y2="1">
+                        <stop offset="0" stop-color="#ffcf3a" />
+                        <stop offset="1" stop-color="#b87300" />
+                    </linearGradient>
+                </defs>
+                {# 희귀 고블린 전용 붉은 망토 #}
+                <path class="goblin-cape"
+                      d="M38 66 Q60 58 82 66 L94 108 Q60 98 26 108 Z"
+                      fill="#d93a2b" />
+                {# 다리 #}
+                <g class="goblin-legs" fill="url(#goblin-gold-dark)">
+                    <ellipse class="goblin-leg-l" cx="49" cy="108" rx="8" ry="5" />
+                    <ellipse class="goblin-leg-r" cx="71" cy="108" rx="8" ry="5" />
+                </g>
+                {# 몸통 #}
+                <ellipse cx="60" cy="88" rx="22" ry="20" fill="url(#goblin-gold)" stroke="#b87300" stroke-width="2" />
+                <path d="M46 84 Q60 92 74 84" fill="none" stroke="#b87300" stroke-width="2" stroke-linecap="round" />
+                {# 귀 #}
+                <path d="M34 44 L6 28 L30 58 Z" fill="url(#goblin-gold-dark)" stroke="#b87300" stroke-width="2" stroke-linejoin="round" />
+                <path d="M86 44 L114 28 L90 58 Z" fill="url(#goblin-gold-dark)" stroke="#b87300" stroke-width="2" stroke-linejoin="round" />
+                {# 머리 #}
+                <circle cx="60" cy="48" r="28" fill="url(#goblin-gold)" stroke="#b87300" stroke-width="2" />
+                {# 눈 #}
+                <ellipse cx="49" cy="45" rx="7" ry="8" fill="#fff" />
+                <ellipse cx="71" cy="45" rx="7" ry="8" fill="#fff" />
+                <circle cx="51" cy="46" r="3.6" fill="#2b1d00" />
+                <circle cx="73" cy="46" r="3.6" fill="#2b1d00" />
+                <circle cx="52.4" cy="44.4" r="1.2" fill="#fff" />
+                <circle cx="74.4" cy="44.4" r="1.2" fill="#fff" />
+                {# 코와 웃는 입 #}
+                <ellipse cx="62" cy="55" rx="4" ry="3" fill="#e09a00" />
+                <path d="M46 61 Q60 72 74 61" fill="#7a3d00" stroke="#7a3d00" stroke-width="2" stroke-linejoin="round" />
+                <path d="M53 63.5 L55 67 L57 64.5" fill="#fff" />
+                {# 당근 코인 주머니 #}
+                <g class="goblin-sack">
+                    <path d="M78 80 Q96 74 100 92 Q100 104 86 104 Q74 102 76 90 Z" fill="#a8641c" stroke="#7a4410" stroke-width="2" />
+                    <circle cx="88" cy="92" r="6" fill="#ffd54a" stroke="#d99a00" stroke-width="1.5" />
+                    <path d="M88 88.5c-2.4 0-2.8 3.3 0 5.3 2.8-2 2.4-5.3 0-5.3Z" fill="#ff6f0f" />
+                </g>
+                {# 희귀 고블린 반짝임 #}
+                <g class="goblin-sparkles" fill="#fff6c2">
+                    <path d="M18 12 l2 6 6 2 -6 2 -2 6 -2 -6 -6 -2 6 -2 Z" />
+                    <path d="M102 8 l1.5 4.5 4.5 1.5 -4.5 1.5 -1.5 4.5 -1.5 -4.5 -4.5 -1.5 4.5 -1.5 Z" />
+                    <path d="M108 70 l1.5 4.5 4.5 1.5 -4.5 1.5 -1.5 4.5 -1.5 -4.5 -4.5 -1.5 4.5 -1.5 Z" />
+                </g>
+            </svg>
+        </span>
+    </button>
+</div>

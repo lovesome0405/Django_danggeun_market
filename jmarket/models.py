@@ -164,6 +164,15 @@ class ChatMessage(models.Model):
         related_name="chat_messages"
     )
 
+    KIND_TEXT = "text"
+    KIND_PAY = "pay"
+
+    kind = models.CharField(
+        max_length=10,
+        choices=[(KIND_TEXT, "일반"), (KIND_PAY, "당근페이 송금")],
+        default=KIND_TEXT
+    )
+
     content = models.TextField()
 
     created_at = models.DateTimeField(
@@ -175,3 +184,99 @@ class ChatMessage(models.Model):
 
     def __str__(self):
         return f"{self.sender.username}: {self.content[:20]}"
+
+class Wallet(models.Model):
+    """가상 당근페이 지갑 (실제 돈과 무관한 시뮬레이션 재화)."""
+
+    user = models.OneToOneField(
+        User,
+        on_delete=models.CASCADE,
+        related_name="wallet"
+    )
+
+    balance = models.PositiveIntegerField(default=0)
+
+    # 다음 고블린이 나올 수 있는 시각. 서버가 타이머를 쥐고 있어서
+    # 새로고침·탭 여러 개로 간격을 초기화할 수 없다.
+    next_goblin_at = models.DateTimeField(null=True, blank=True)
+
+    def __str__(self):
+        return f"{self.user.username}: {self.balance}원"
+
+
+class PayTransaction(models.Model):
+
+    KIND_GOBLIN = "goblin"
+    KIND_SEND = "send"
+    KIND_RECEIVE = "receive"
+    KIND_CHOICES = [
+        (KIND_GOBLIN, "황금고블린 보상"),
+        (KIND_SEND, "송금"),
+        (KIND_RECEIVE, "받은 송금"),
+    ]
+
+    user = models.ForeignKey(
+        User,
+        on_delete=models.CASCADE,
+        related_name="pay_transactions"
+    )
+
+    kind = models.CharField(max_length=10, choices=KIND_CHOICES)
+
+    # 들어오면 +, 나가면 -
+    amount = models.IntegerField()
+
+    balance_after = models.PositiveIntegerField()
+
+    counterpart = models.ForeignKey(
+        User,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="+"
+    )
+
+    room = models.ForeignKey(
+        "ChatRoom",
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="pay_transactions"
+    )
+
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-created_at", "-id"]
+
+    def __str__(self):
+        return f"{self.user.username} {self.get_kind_display()} {self.amount:+}원"
+
+
+class GoblinSpawn(models.Model):
+    """서버가 발급한 고블린 1마리. token으로만 정산할 수 있다."""
+
+    user = models.ForeignKey(
+        User,
+        on_delete=models.CASCADE,
+        related_name="goblin_spawns"
+    )
+
+    token = models.UUIDField(unique=True)
+
+    reward = models.PositiveIntegerField()
+
+    is_rare = models.BooleanField(default=False)
+
+    spawned_at = models.DateTimeField()
+
+    expires_at = models.DateTimeField()
+
+    claimed_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        ordering = ["-spawned_at"]
+
+    def __str__(self):
+        state = "정산" if self.claimed_at else "미정산"
+        return f"{self.user.username} {self.reward}원 ({state})"

@@ -111,6 +111,7 @@ class ChatConsumer(
             self.room_group_name,
             {
                 "type": "chat.message",
+                "kind": message.kind,
                 "message": message.content,
                 "username": self.user.username,
                 "created_at":
@@ -127,6 +128,7 @@ class ChatConsumer(
     ):
 
         self.send_json({
+            "kind": event.get("kind", "text"),
             "message": event["message"],
             "username": event["username"],
             "created_at": event["created_at"],

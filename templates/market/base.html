@@ -14,8 +14,12 @@
               type="image/svg+xml"
               href="{% static 'market/images/carrot.svg' %}">
         <link rel="stylesheet" href="{% static 'market/css/common.css' %}">
+        <link rel="stylesheet" href="{% static 'market/css/pay.css' %}">
         {% block extra_css %}{% endblock %}
         <script src="{% static 'market/js/common.js' %}" defer></script>
+        {% if user.is_authenticated %}
+            <script src="{% static 'market/js/goblin.js' %}" defer></script>
+        {% endif %}
         {% block extra_js %}{% endblock %}
     </head>
     <body class="{% block body_class %}portal-page{% endblock %}">
@@ -51,6 +55,17 @@
                         </button>
                     </form>
                     <div class="header-account">
+                        {% if user.is_authenticated %}
+                            <a class="header-wallet"
+                               href="{% url 'pay_wallet' %}"
+                               title="내 당근페이">
+                                <svg class="icon">
+                                    <use href="#icon-coin" />
+                                </svg>
+                                <span class="sr-only">당근페이 잔액</span>
+                                <span data-wallet-balance>{{ wallet_balance|floatformat:'0g' }}원</span>
+                            </a>
+                        {% endif %}
                         <a class="header-chat" href="{% url 'chat_list' %}">
                             <svg class="icon">
                                 <use href="#icon-chat" />
@@ -65,7 +80,7 @@
                                     <span>{{ user.first_name|default:user.username }}</span>
                                 </summary>
                                 <div>
-                                    <strong>{{ user.username }}</strong><a href="{% url 'product_create' %}">판매글 작성</a>
+                                    <strong>{{ user.username }}</strong><a href="{% url 'pay_wallet' %}">내 당근페이</a><a href="{% url 'product_create' %}">판매글 작성</a>
                                     <form method="post" action="{% url 'logout' %}">
                                         {% csrf_token %}
                                         <button type="submit">로그아웃</button>
@@ -99,5 +114,8 @@
             <button class="button button-orange" type="button" data-close-dialog>확인</button>
         </dialog>
         {% block dialogs %}{% endblock %}
+        {% if user.is_authenticated %}
+            {% include 'market/goblin.html' %}
+        {% endif %}
     </body>
 </html>

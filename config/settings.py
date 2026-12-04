@@ -25,10 +25,7 @@ load_dotenv(BASE_DIR / ".env")
 # SECURITY WARNING: keep the secret key used in production secret!
 
 
-# SECURITY WARNING: don't run with debug turned on in production!
-DEBUG = True
-
-ALLOWED_HOSTS = []
+# DEBUG / ALLOWED_HOSTS / SECRET_KEY는 아래 "환경변수" 구역에서 정한다.
 
 
 # Application definition
@@ -71,6 +68,8 @@ TEMPLATES = [
                 'django.template.context_processors.request',
                 'django.contrib.auth.context_processors.auth',
                 'django.contrib.messages.context_processors.messages',
+                # 헤더 당근페이 잔액 칩
+                'jmarket.context_processors.wallet_balance',
             ],
         },
     },
@@ -150,12 +149,6 @@ CHANNEL_LAYERS = {
 
 }
 
-ALLOWED_HOSTS = [
-    '127.0.0.1',
-    'localhost',
-    '192.168.5.166',
-]
-
 # 환경변수
 SECRET_KEY = os.getenv("SECRET_KEY")
 
@@ -175,11 +168,33 @@ render_host = os.getenv(
     "RENDER_EXTERNAL_HOSTNAME"
 )
 
+CSRF_TRUSTED_ORIGINS = []
+
 if render_host:
     ALLOWED_HOSTS.append(render_host)
+    CSRF_TRUSTED_ORIGINS.append(f"https://{render_host}")
+
+# Render는 앞단 프록시에서 HTTPS를 처리하고 Django에는 http로 넘긴다.
+# 프록시가 붙여주는 X-Forwarded-Proto를 믿어야 https 요청으로 인식해
+# 로그인 등 POST가 CSRF 출처 검사에서 403으로 막히지 않는다.
+SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
 
 
-# Static 설정
-STATIC_URL = "/static/"
+# 황금고블린 / 가상 당근페이 (실제 돈과 무관한 시뮬레이션)
+GOBLIN_DEMO_MODE = os.getenv(
+    "GOBLIN_DEMO_MODE",
+    "False"
+).lower() == "true"
 
-STATIC_ROOT = BASE_DIR / "staticfiles"
+# 출현 간격(초): 운영 5~10분, 시연 모드 10~30초
+GOBLIN_INTERVAL = (10, 30) if GOBLIN_DEMO_MODE else (300, 600)
+
+GOBLIN_LIFETIME = 8          # 화면에 머무는 시간(초)
+GOBLIN_CLAIM_GRACE = 3       # 네트워크 지연을 감안한 정산 유예(초)
+GOBLIN_MIN_REACTION = 0.3    # 이보다 빠른 클릭은 매크로로 보고 거부(초)
+GOBLIN_DAILY_LIMIT = 3000    # 하루 획득 한도(원)
+GOBLIN_RARE_CHANCE = 0.1     # 희귀 고블린 확률
+GOBLIN_REWARD = (60, 200)    # 일반 고블린 보상(원)
+GOBLIN_RARE_REWARD = (250, 300)  # 희귀 고블린 보상(원)
+
+PAY_SEND_UNLOCK = 1000       # 송금 가능 최소 잔액(원)

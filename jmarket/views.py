@@ -6,16 +6,24 @@ from django.contrib.auth import (
     logout,
 )
 
+from asgiref.sync import async_to_sync
+from channels.layers import get_channel_layer
+from django.conf import settings
 from django.contrib.auth.decorators import login_required
+from django.http import JsonResponse
+from django.views.decorators.http import require_POST
 from django.core.exceptions import PermissionDenied
 from django.core.paginator import Paginator
 from django.db.models import F, Q
+from django.utils import timezone
 
 from .models import (
     Product,
     Wishlist,
     ChatRoom,
+    GoblinSpawn,
 )
+from . import pay
 
 from django.contrib import messages
 
@@ -453,10 +461,132 @@ def chat_room(request, room_id):
         {
             "room": room,
             "chat_messages": chat_messages,
+            "partner": room.buyer if request.user == room.seller else room.seller,
+            "pay_unlock": settings.PAY_SEND_UNLOCK,
+            "unlock_percent": min(
+                100,
+                pay.get_wallet(request.user).balance * 100 // settings.PAY_SEND_UNLOCK
+            ),
         }
     )
 
 from django.http import HttpResponse
 def state(request):
     return HttpResponse("server OK", content_type="text/plain")
+
+
+# ───────────── 황금고블린 / 가상 당근페이 ─────────────
+
+def _json_login_required(request):
+    if request.user.is_authenticated:
+        return None
+    return JsonResponse({"error": "로그인이 필요해요."}, status=401)
+
+
+@require_POST
+def goblin_spawn(request):
+    """고블린을 내보낼지 서버가 결정한다. 금액은 알려주지 않는다."""
+
+    denied = _json_login_required(request)
+    if denied:
+        return denied
+
+    return JsonResponse(pay.spawn_goblin(request.user))
+
+
+@require_POST
+def goblin_claim(request):
+    """브라우저는 토큰만 보낸다. 금액·유효성은 전부 서버가 판단한다."""
+
+    denied = _json_login_required(request)
+    if denied:
+        return denied
+
+    try:
+        result = pay.claim_goblin(request.user, request.POST.get("token", ""))
+    except GoblinSpawn.DoesNotExist:
+        return JsonResponse({"error": "알 수 없는 고블린이에요."}, status=404)
+    except pay.PayError as error:
+        return JsonResponse({"error": str(error)}, status=400)
+
+    return JsonResponse(result)
+
+
+@login_required
+@require_POST
+def pay_send(request, room_id):
+
+    room = get_object_or_404(
+        ChatRoom.objects.select_related("seller", "buyer"),
+        id=room_id
+    )
+
+    if request.user not in (room.seller, room.buyer):
+        raise PermissionDenied
+
+    raw_amount = request.POST.get("amount", "").replace(",", "").strip()
+
+    try:
+        if not raw_amount.isdigit() or len(raw_amount) > 9:
+            raise pay.PayError("송금할 금액을 숫자로 입력해주세요.")
+
+        message = pay.send_pay(request.user, room, int(raw_amount))
+
+    except pay.PayError as error:
+        messages.error(request, str(error))
+
+    else:
+        # 상대방 채팅 화면에도 송금 메시지를 실시간으로 띄운다.
+        async_to_sync(get_channel_layer().group_send)(
+            f"chat-{room.id}",
+            {
+                "type": "chat.message",
+                "kind": message.kind,
+                "message": message.content,
+                "username": request.user.username,
+                "created_at": timezone.localtime(message.created_at).strftime("%H:%M"),
+            }
+        )
+
+    return redirect("chat_room", room_id=room.id)
+
+
+def pay_balance(request):
+    """송금을 받은 쪽 화면이 헤더 잔액을 새로고침 없이 갱신할 때 쓴다."""
+
+    denied = _json_login_required(request)
+    if denied:
+        return denied
+
+    return JsonResponse({"balance": pay.get_wallet(request.user).balance})
+
+
+@login_required
+def pay_wallet(request):
+
+    wallet = pay.get_wallet(request.user)
+    unlock = settings.PAY_SEND_UNLOCK
+    today_total = pay.today_goblin_total(request.user)
+
+    transactions = (
+        request.user.pay_transactions
+        .select_related("counterpart", "room__product")
+        [:50]
+    )
+
+    return render(
+        request,
+        "market/pay_wallet.html",
+        {
+            "wallet": wallet,
+            "unlock": unlock,
+            "unlocked": wallet.balance >= unlock,
+            "unlock_percent": min(100, wallet.balance * 100 // unlock),
+            "unlock_left": max(0, unlock - wallet.balance),
+            "today_total": today_total,
+            "daily_limit": settings.GOBLIN_DAILY_LIMIT,
+            "today_percent": min(100, today_total * 100 // settings.GOBLIN_DAILY_LIMIT),
+            "transactions": transactions,
+        }
+    )
 
