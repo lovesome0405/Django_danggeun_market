@@ -439,3 +439,77 @@ class TradeStatusTests(TestCase):
         response = self.client.get(reverse("product_list"), {"hide_sold": "1"})
         self.assertNotContains(response, "책상")
         self.assertContains(response, "자전거")
+
+
+# ───────────── ① 고블린 광고 ─────────────
+
+from .models import GoblinAd  # noqa: E402
+
+
+class GoblinAdTests(TestCase):
+
+    def setUp(self):
+        self.seller = make_user("seller")
+        self.viewer = make_user("viewer")
+        self.product = Product.objects.create(
+            seller=self.seller, title="캠핑의자", content="2회 사용", region="역삼동", price=20000,
+        )
+        self.now = timezone.now()
+
+    def fund(self, user, amount):
+        wallet = pay.get_wallet(user)
+        wallet.balance = amount
+        wallet.save()
+
+    def test_buying_ad_costs_500_for_5_shows(self):
+        self.fund(self.seller, 700)
+        ad = pay.buy_goblin_ad(self.seller, self.product)
+        self.assertEqual((ad.shows_left, ad.shows, ad.catches), (5, 0, 0))
+        self.assertEqual(pay.get_wallet(self.seller).balance, 200)
+        tx = PayTransaction.objects.get(user=self.seller)
+        self.assertEqual((tx.kind, tx.amount, tx.product), (PayTransaction.KIND_AD, -500, self.product))
+
+    def test_ad_purchase_rejections_keep_balance(self):
+        self.fund(self.seller, 499)
+        with self.assertRaises(pay.PayError):
+            pay.buy_goblin_ad(self.seller, self.product)
+        self.fund(self.viewer, 5000)
+        with self.assertRaises(pay.PayError):
+            pay.buy_goblin_ad(self.viewer, self.product)  # 남의 상품
+        self.fund(self.seller, 5000)
+        trade.change_status(self.product, self.seller, Product.STATUS_SOLD, buyer=self.viewer)
+        with self.assertRaises(pay.PayError):
+            pay.buy_goblin_ad(self.seller, self.product)  # 판매중 아님
+        self.assertEqual(pay.get_wallet(self.seller).balance, 5000)
+        self.assertEqual(pay.get_wallet(self.viewer).balance, 5000)
+
+    def test_other_users_goblin_carries_the_ad(self):
+        self.fund(self.seller, 500)
+        pay.buy_goblin_ad(self.seller, self.product)
+        result = pay.spawn_goblin(self.viewer, now=self.now)
+        self.assertEqual(result["ad"]["title"], "캠핑의자")
+        self.assertEqual(result["ad"]["url"], reverse("product_detail", args=[self.product.id]))
+        ad = GoblinAd.objects.get()
+        self.assertEqual((ad.shows_left, ad.shows), (4, 1))
+
+        claimed = pay.claim_goblin(self.viewer, result["token"], now=self.now + timedelta(seconds=2))
+        self.assertEqual(claimed["ad_url"], result["ad"]["url"])
+        self.assertEqual(GoblinAd.objects.get().catches, 1)
+
+    def test_seller_never_sees_own_ad_and_exhausted_ads_stop(self):
+        self.fund(self.seller, 500)
+        ad = pay.buy_goblin_ad(self.seller, self.product)
+        self.assertIsNone(pay.spawn_goblin(self.seller, now=self.now).get("ad"))
+        ad.shows_left = 0
+        ad.save()
+        self.assertIsNone(pay.spawn_goblin(self.viewer, now=self.now).get("ad"))
+
+    def test_buy_view_redirects_to_detail(self):
+        self.fund(self.seller, 600)
+        self.client.force_login(self.seller)
+        response = self.client.post(reverse("goblin_ad_buy", args=[self.product.id]))
+        self.assertRedirects(response, reverse("product_detail", args=[self.product.id]))
+        self.assertEqual(GoblinAd.objects.count(), 1)
+        response = self.client.get(reverse("product_detail", args=[self.product.id]))
+        self.assertEqual(response.context["ad_stats"]["shows_left"], 5)
+        self.assertContains(response, "남은 노출")

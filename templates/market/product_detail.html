@@ -93,6 +93,40 @@
                                     <p><strong>{{ product.reserved_buyer.username|default:'이웃' }}</strong>님과 거래를 완료했어요.</p>
                                 {% endif %}
                             </div>
+                            <section class="goblin-ad-box" aria-labelledby="goblin-ad-title">
+                                <h2 id="goblin-ad-title">
+                                    <svg class="icon">
+                                        <use href="#icon-coin" />
+                                    </svg>
+                                    고블린 광고
+                                </h2>
+                                {% if ad_stats.count %}
+                                    <dl class="ad-stats">
+                                        <div>
+                                            <dt>노출</dt>
+                                            <dd>{{ ad_stats.shows }}회</dd>
+                                        </div>
+                                        <div>
+                                            <dt>잡힘</dt>
+                                            <dd>{{ ad_stats.catches }}회</dd>
+                                        </div>
+                                        <div>
+                                            <dt>남은 노출</dt>
+                                            <dd>{{ ad_stats.shows_left }}회</dd>
+                                        </div>
+                                    </dl>
+                                {% else %}
+                                    <p>{{ ad_price|floatformat:'0g' }}원을 내면 이웃 화면의 고블린 {{ ad_shows }}마리가 이 상품 팻말을 들고 지나가요.</p>
+                                {% endif %}
+                                {% if product.status == 'selling' %}
+                                    <form method="post" action="{% url 'goblin_ad_buy' product.id %}">
+                                        {% csrf_token %}
+                                        <button class="button button-light full-width" type="submit">
+                                            {% if ad_stats.count %}광고 더 하기{% else %}광고하기{% endif %} ({{ ad_price|floatformat:'0g' }}원 · {{ ad_shows }}회)
+                                        </button>
+                                    </form>
+                                {% endif %}
+                            </section>
                             <div class="detail-action-row">
                                 <a class="button button-orange"
                                    href="{% url 'product_update' product.id %}">게시글 수정</a><a class="button button-light danger-text"

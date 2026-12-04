@@ -14,7 +14,7 @@ from django.http import JsonResponse
 from django.views.decorators.http import require_POST
 from django.core.exceptions import PermissionDenied
 from django.core.paginator import Paginator
-from django.db.models import F, Q
+from django.db.models import Count, F, Q, Sum
 from django.utils import timezone
 
 from .models import (
@@ -247,12 +247,24 @@ def product_detail(request, product_id):
             ).exists()
         )
 
+    ad_stats = None
+    if request.user == product.seller:
+        ad_stats = product.goblin_ads.aggregate(
+            count=Count("id"),
+            shows=Sum("shows"),
+            catches=Sum("catches"),
+            shows_left=Sum("shows_left"),
+        )
+
     return render(
         request,
         "market/product_detail.html",
         {
             "product": product,
             "is_wished": is_wished,
+            "ad_stats": ad_stats,
+            "ad_price": settings.GOBLIN_AD_PRICE,
+            "ad_shows": settings.GOBLIN_AD_SHOWS,
         }
     )
 
@@ -600,6 +612,25 @@ def pay_balance(request):
 
 
 @login_required
+@require_POST
+def goblin_ad_buy(request, product_id):
+
+    product = get_object_or_404(Product, id=product_id)
+
+    try:
+        pay.buy_goblin_ad(request.user, product)
+    except pay.PayError as error:
+        messages.error(request, str(error))
+    else:
+        messages.success(
+            request,
+            f"고블린 광고를 시작했어요! 이웃의 고블린 {settings.GOBLIN_AD_SHOWS}마리가 이 상품을 들고 다녀요."
+        )
+
+    return redirect("product_detail", product_id=product.id)
+
+
+@login_required
 def pay_wallet(request):
 
     wallet = pay.get_wallet(request.user)
@@ -608,7 +639,7 @@ def pay_wallet(request):
 
     transactions = (
         request.user.pay_transactions
-        .select_related("counterpart", "room__product")
+        .select_related("counterpart", "room__product", "product")
         [:50]
     )
 

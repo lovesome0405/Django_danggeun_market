@@ -78,6 +78,12 @@ urlpatterns = [
         ),
     
         path(
+            "products/<int:product_id>/goblin-ad/",
+            views.goblin_ad_buy,
+            name="goblin_ad_buy"
+        ),
+
+        path(
             "products/<int:product_id>/status/",
             views.product_status,
             name="product_status"

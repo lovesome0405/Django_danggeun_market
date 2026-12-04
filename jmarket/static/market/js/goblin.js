@@ -12,11 +12,14 @@
   if (!layer) return;
 
   const goblin = layer.querySelector(".goblin");
+  const sign = goblin.querySelector(".goblin-sign");
+  const signImage = sign.querySelector("img");
   const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
   let timer = null;
   let token = null;
   let rare = false;
   let flight = null;
+  let adTitle = "";
 
   const won = (n) => `${Number(n).toLocaleString("ko-KR")}원`;
 
@@ -57,9 +60,10 @@
     goblin.classList.remove("is-caught");
     goblin.disabled = false;
     goblin.hidden = false;
+    showSign(data.ad);
     goblin.setAttribute(
       "aria-label",
-      rare ? "희귀 황금고블린 잡기" : "황금고블린 잡기",
+      `${rare ? "희귀 황금고블린 잡기" : "황금고블린 잡기"}${adTitle ? ` (광고: ${adTitle})` : ""}`,
     );
 
     const size = goblin.offsetWidth;
@@ -93,19 +97,42 @@
     flight.onfinish = vanish;
   }
 
+  function showSign(ad) {
+    // 광고 고블린: 판매자가 당근페이로 산 상품 팻말을 들고 지나간다
+    adTitle = ad ? ad.title : "";
+    goblin.classList.toggle("has-ad", Boolean(ad));
+    sign.hidden = !ad;
+    if (!ad) return;
+    sign.querySelector("b").textContent = ad.title;
+    sign.querySelector("small").textContent =
+      ad.price === 0 ? "나눔" : won(ad.price);
+    signImage.hidden = !ad.image_url;
+    if (ad.image_url) signImage.src = ad.image_url;
+    else signImage.removeAttribute("src");
+  }
+
   function vanish() {
     flight?.cancel();
     flight = null;
     token = null;
     goblin.hidden = true;
-    goblin.classList.remove("is-caught", "is-rare", "facing-left");
+    goblin.classList.remove("is-caught", "is-rare", "facing-left", "has-ad");
+    sign.hidden = true;
   }
 
-  function toast(text, x, y, variant) {
+  function toast(text, x, y, variant, link) {
     const note = document.createElement("div");
     note.className = `goblin-toast ${variant || ""}`.trim();
     note.setAttribute("role", "status");
     note.textContent = text;
+    if (link) {
+      // 광고 고블린을 잡으면 상품으로 가는 링크를 잠시 보여준다
+      const anchor = document.createElement("a");
+      anchor.href = link;
+      anchor.textContent = "상품 보러가기";
+      note.append(" · ", anchor);
+      note.classList.add("has-link");
+    }
     note.style.left = `${Math.round(x)}px`;
     note.style.top = `${Math.round(y)}px`;
     layer.appendChild(note);
@@ -141,7 +168,13 @@
       );
       if (ok) {
         const label = data.rare ? "희귀 황금고블린! " : "";
-        toast(`${label}+${won(data.amount)}`, x, y, data.rare ? "is-rare" : "");
+        toast(
+          `${label}+${won(data.amount)}`,
+          x,
+          y,
+          data.rare ? "is-rare" : "",
+          data.ad_url,
+        );
         showBalance(data.balance);
       } else {
         toast(data.error || "앗, 놓쳤어요.", x, y, "is-error");

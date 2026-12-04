@@ -248,10 +248,12 @@ class PayTransaction(models.Model):
     KIND_GOBLIN = "goblin"
     KIND_SEND = "send"
     KIND_RECEIVE = "receive"
+    KIND_AD = "ad"
     KIND_CHOICES = [
         (KIND_GOBLIN, "황금고블린 보상"),
         (KIND_SEND, "송금"),
         (KIND_RECEIVE, "받은 송금"),
+        (KIND_AD, "고블린 광고"),
     ]
 
     user = models.ForeignKey(
@@ -277,6 +279,15 @@ class PayTransaction(models.Model):
 
     room = models.ForeignKey(
         "ChatRoom",
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="pay_transactions"
+    )
+
+    # 고블린 광고 구매처럼 상품과 관련된 거래일 때
+    product = models.ForeignKey(
+        "Product",
         on_delete=models.SET_NULL,
         null=True,
         blank=True,
@@ -313,9 +324,48 @@ class GoblinSpawn(models.Model):
 
     claimed_at = models.DateTimeField(null=True, blank=True)
 
+    # 이 고블린이 들고 다닌 광고 상품 (없으면 일반 고블린)
+    ad = models.ForeignKey(
+        "GoblinAd",
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="spawns"
+    )
+
     class Meta:
         ordering = ["-spawned_at"]
 
     def __str__(self):
         state = "정산" if self.claimed_at else "미정산"
         return f"{self.user.username} {self.reward}원 ({state})"
+
+
+class GoblinAd(models.Model):
+    """판매자가 당근페이로 산 광고: 다른 이웃의 고블린이 이 상품 팻말을 들고 지나간다."""
+
+    product = models.ForeignKey(
+        Product,
+        on_delete=models.CASCADE,
+        related_name="goblin_ads"
+    )
+
+    seller = models.ForeignKey(
+        User,
+        on_delete=models.CASCADE,
+        related_name="goblin_ads"
+    )
+
+    shows_left = models.PositiveIntegerField()
+
+    shows = models.PositiveIntegerField(default=0)
+
+    catches = models.PositiveIntegerField(default=0)
+
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["created_at", "id"]
+
+    def __str__(self):
+        return f"{self.product.title} 광고 (남은 노출 {self.shows_left})"

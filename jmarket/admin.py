@@ -29,6 +29,7 @@ from .models import (
     Wallet,
     PayTransaction,
     GoblinSpawn,
+    GoblinAd,
 )
 
 
@@ -86,3 +87,10 @@ class GoblinSpawnAdmin(admin.ModelAdmin):
     list_display = ["user", "reward", "is_rare", "spawned_at", "claimed_at"]
     list_filter = ["is_rare", "spawned_at"]
     search_fields = ["user__username"]
+
+
+
+@admin.register(GoblinAd)
+class GoblinAdAdmin(admin.ModelAdmin):
+
+    list_display = ["product", "seller", "shows_left", "shows", "catches", "created_at"]

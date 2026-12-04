@@ -5,6 +5,14 @@
      data-claim-url="{% url 'goblin_claim' %}"
      data-csrf="{{ csrf_token }}">
     <button type="button" class="goblin" hidden aria-label="황금고블린 잡기">
+        {# 광고 고블린이 들고 다니는 상품 팻말 #}
+        <span class="goblin-sign" hidden>
+            <img alt="" width="44" height="44" hidden>
+            <span class="goblin-sign-copy">
+                <b></b>
+                <small></small>
+            </span>
+        </span>
         <span class="goblin-flip">
             <svg class="goblin-body"
                  viewBox="0 0 120 120"
