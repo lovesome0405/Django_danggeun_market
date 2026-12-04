@@ -357,3 +357,85 @@ class HttpsProxyCsrfTests(TestCase):
             HTTP_X_FORWARDED_PROTO="https",
         )
         self.assertEqual(response.status_code, 302)
+
+
+# ───────────── A. 거래 상태 ─────────────
+
+from django.core.exceptions import PermissionDenied  # noqa: E402
+
+from . import trade  # noqa: E402
+
+
+class TradeStatusTests(TestCase):
+
+    def setUp(self):
+        self.seller = make_user("seller")
+        self.buyer = make_user("buyer")
+        self.product = Product.objects.create(
+            seller=self.seller, title="자전거", content="튼튼", region="역삼동", price=50000,
+        )
+        self.room = ChatRoom.objects.create(product=self.product, seller=self.seller, buyer=self.buyer)
+
+    def test_new_product_is_selling_without_buyer(self):
+        self.assertEqual(self.product.status, Product.STATUS_SELLING)
+        self.assertIsNone(self.product.reserved_buyer)
+
+    def test_reserve_then_complete_then_cannot_reopen(self):
+        trade.change_status(self.product, self.seller, Product.STATUS_RESERVED, buyer=self.buyer)
+        self.assertEqual(self.product.reserved_buyer, self.buyer)
+        trade.change_status(self.product, self.seller, Product.STATUS_SOLD)
+        self.assertEqual(Product.objects.get(id=self.product.id).status, Product.STATUS_SOLD)
+        with self.assertRaises(trade.TradeError):
+            trade.change_status(self.product, self.seller, Product.STATUS_SELLING)
+
+    def test_back_to_selling_clears_buyer(self):
+        trade.change_status(self.product, self.seller, Product.STATUS_RESERVED, buyer=self.buyer)
+        trade.change_status(self.product, self.seller, Product.STATUS_SELLING)
+        self.product.refresh_from_db()
+        self.assertEqual(self.product.status, Product.STATUS_SELLING)
+        self.assertIsNone(self.product.reserved_buyer)
+
+    def test_only_seller_can_change(self):
+        with self.assertRaises(PermissionDenied):
+            trade.change_status(self.product, self.buyer, Product.STATUS_RESERVED, buyer=self.buyer)
+
+    def test_reserving_needs_a_buyer_who_is_not_the_seller(self):
+        with self.assertRaises(trade.TradeError):
+            trade.change_status(self.product, self.seller, Product.STATUS_RESERVED)
+        with self.assertRaises(trade.TradeError):
+            trade.change_status(self.product, self.seller, Product.STATUS_RESERVED, buyer=self.seller)
+
+    def test_status_view_from_chat_room_sets_room_buyer(self):
+        self.client.force_login(self.seller)
+        response = self.client.post(
+            reverse("product_status", args=[self.product.id]),
+            {"status": "reserved", "room_id": self.room.id},
+        )
+        self.assertRedirects(response, reverse("chat_room", args=[self.room.id]))
+        self.product.refresh_from_db()
+        self.assertEqual((self.product.status, self.product.reserved_buyer), ("reserved", self.buyer))
+
+    def test_status_view_by_non_seller_is_403(self):
+        self.client.force_login(self.buyer)
+        response = self.client.post(reverse("product_status", args=[self.product.id]), {"status": "selling"})
+        self.assertEqual(response.status_code, 403)
+
+    def test_sold_product_blocks_new_chat_but_keeps_existing(self):
+        trade.change_status(self.product, self.seller, Product.STATUS_SOLD, buyer=self.buyer)
+        newcomer = make_user("newcomer")
+        self.client.force_login(newcomer)
+        response = self.client.get(reverse("chat_start", args=[self.product.id]))
+        self.assertRedirects(response, reverse("product_detail", args=[self.product.id]))
+        self.assertFalse(ChatRoom.objects.filter(buyer=newcomer).exists())
+        self.client.force_login(self.buyer)
+        response = self.client.get(reverse("chat_start", args=[self.product.id]))
+        self.assertRedirects(response, reverse("chat_room", args=[self.room.id]))
+
+    def test_list_can_hide_sold_and_shows_badges(self):
+        other = Product.objects.create(seller=self.seller, title="책상", content="원목", region="역삼동", price=1000)
+        trade.change_status(other, self.seller, Product.STATUS_SOLD, buyer=self.buyer)
+        response = self.client.get(reverse("product_list"))
+        self.assertContains(response, "거래완료")
+        response = self.client.get(reverse("product_list"), {"hide_sold": "1"})
+        self.assertNotContains(response, "책상")
+        self.assertContains(response, "자전거")

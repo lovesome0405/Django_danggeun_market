@@ -47,7 +47,7 @@
                         <use href="#icon-filter" />
                     </svg>
                     필터
-                    {% if request.GET.min_price or request.GET.max_price or request.GET.negotiable %}
+                    {% if request.GET.min_price or request.GET.max_price or request.GET.negotiable or request.GET.hide_sold %}
                         <span class="filter-dot"></span>
                     {% endif %}
                 </button>
@@ -236,6 +236,13 @@
                        value="1"
                        {% if request.GET.negotiable == '1' %}checked{% endif %}>
                 가격 제안 가능한 상품만
+            </label>
+            <label class="check-label">
+                <input type="checkbox"
+                       name="hide_sold"
+                       value="1"
+                       {% if request.GET.hide_sold == '1' %}checked{% endif %}>
+                거래완료 상품 숨기기
             </label>
             <label class="field-label filter-sort-label" for="filter-sort">정렬</label>
             <select id="filter-sort" name="sort">

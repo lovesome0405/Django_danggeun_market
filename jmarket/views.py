@@ -24,6 +24,7 @@ from .models import (
     GoblinSpawn,
 )
 from . import pay
+from . import trade
 
 from django.contrib import messages
 
@@ -141,6 +142,8 @@ def product_list(request):
         products = products.filter(region__icontains=region)
     if request.GET.get("negotiable") == "1":
         products = products.filter(negotiable=True)
+    if request.GET.get("hide_sold") == "1":
+        products = products.exclude(status=Product.STATUS_SOLD)
     for parameter, lookup in (("min_price", "price__gte"), ("max_price", "price__lte")):
         value = request.GET.get(parameter, "")
         if value.isdigit() and len(value) <= 10 and int(value) <= 2147483647:
@@ -388,6 +391,15 @@ def chat_start(request, product_id):
             product_id=product.id
         )
 
+    # 거래완료된 상품은 새 대화를 시작할 수 없다 (기존 대화방은 그대로 열린다)
+    existing = ChatRoom.objects.filter(product=product, buyer=request.user).first()
+    if existing:
+        return redirect("chat_room", room_id=existing.id)
+
+    if product.status == Product.STATUS_SOLD:
+        messages.error(request, "거래가 완료된 상품이에요.")
+        return redirect("product_detail", product_id=product.id)
+
     room, created = (
         ChatRoom.objects
         .get_or_create(
@@ -403,6 +415,32 @@ def chat_start(request, product_id):
         "chat_room",
         room_id=room.id
     )
+
+@login_required
+@require_POST
+def product_status(request, product_id):
+    """판매자가 거래 상태를 바꾼다. 채팅방에서 누르면 그 채팅 상대가 구매자가 된다."""
+
+    product = get_object_or_404(Product, id=product_id)
+    room = None
+    buyer = None
+
+    room_id = request.POST.get("room_id", "")
+    if room_id.isdigit():
+        room = get_object_or_404(ChatRoom, id=int(room_id), product=product)
+        buyer = room.buyer
+
+    try:
+        trade.change_status(product, request.user, request.POST.get("status", ""), buyer=buyer)
+    except trade.TradeError as error:
+        messages.error(request, str(error))
+    else:
+        messages.success(request, f"거래 상태를 '{product.get_status_display()}'(으)로 바꿨어요.")
+
+    if room:
+        return redirect("chat_room", room_id=room.id)
+    return redirect("product_detail", product_id=product.id)
+
 
 @login_required
 def chat_list(request):

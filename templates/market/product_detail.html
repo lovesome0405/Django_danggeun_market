@@ -49,6 +49,12 @@
                 </section>
             </div>
             <article class="detail-description">
+                {% for notice in messages %}
+                    <p class="form-alert" role="status">{{ notice }}</p>
+                {% endfor %}
+                {% if product.status != 'selling' %}
+                    <span class="status-badge is-{{ product.status }} detail-status">{{ product.get_status_display }}</span>
+                {% endif %}
                 <h1>{{ product.title }}</h1>
                 <p class="detail-subtitle">중고거래 · {{ product.region }} · {{ product.created_at|timesince }} 전</p>
                 <p class="detail-price">
@@ -73,6 +79,20 @@
                     {% if user.is_authenticated %}
                         {% if user == product.seller %}
                             <p class="owner-note">내가 작성한 게시글입니다.</p>
+                            <div class="trade-state">
+                                {% if product.status == 'selling' %}
+                                    <p>판매중이에요. 채팅방에서 예약중·거래완료로 바꿀 수 있어요.</p>
+                                {% elif product.status == 'reserved' %}
+                                    <p><strong>{{ product.reserved_buyer.username }}</strong>님과 예약중이에요.</p>
+                                    <form method="post" action="{% url 'product_status' product.id %}">
+                                        {% csrf_token %}
+                                        <input type="hidden" name="status" value="selling">
+                                        <button class="button button-light" type="submit">판매중으로 되돌리기</button>
+                                    </form>
+                                {% else %}
+                                    <p><strong>{{ product.reserved_buyer.username|default:'이웃' }}</strong>님과 거래를 완료했어요.</p>
+                                {% endif %}
+                            </div>
                             <div class="detail-action-row">
                                 <a class="button button-orange"
                                    href="{% url 'product_update' product.id %}">게시글 수정</a><a class="button button-light danger-text"
@@ -91,7 +111,11 @@
                                         </svg>
                                     </button>
                                 </form>
-                                <a class="button button-orange" href="{% url 'chat_start' product.id %}">판매자와 채팅하기</a>
+                                {% if product.status == 'sold' and product.reserved_buyer != user %}
+                                    <button class="button button-light" type="button" disabled>거래가 완료된 상품이에요</button>
+                                {% else %}
+                                    <a class="button button-orange" href="{% url 'chat_start' product.id %}">판매자와 채팅하기</a>
+                                {% endif %}
                             </div>
                         {% endif %}
                     {% else %}

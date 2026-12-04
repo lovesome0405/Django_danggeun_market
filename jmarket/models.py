@@ -61,6 +61,31 @@ class Product(models.Model):
         default=0
     )
 
+    # 거래 상태: 판매중 → 예약중 → 거래완료
+    STATUS_SELLING = "selling"
+    STATUS_RESERVED = "reserved"
+    STATUS_SOLD = "sold"
+    STATUS_CHOICES = [
+        (STATUS_SELLING, "판매중"),
+        (STATUS_RESERVED, "예약중"),
+        (STATUS_SOLD, "거래완료"),
+    ]
+
+    status = models.CharField(
+        max_length=20,
+        choices=STATUS_CHOICES,
+        default=STATUS_SELLING
+    )
+
+    # 예약중·거래완료일 때의 구매자 (판매중이면 비어 있다)
+    reserved_buyer = models.ForeignKey(
+        User,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="bought_products"
+    )
+
     created_at = models.DateTimeField(
         auto_now_add=True
     )
@@ -71,6 +96,20 @@ class Product(models.Model):
 
     class Meta:
         ordering = ["-created_at"]
+        constraints = [
+            # Supabase에 이미 있는 제약과 같은 이름·의미
+            models.CheckConstraint(
+                condition=(
+                    models.Q(reserved_buyer__isnull=True, status="selling")
+                    | models.Q(reserved_buyer__isnull=False, status__in=["reserved", "sold"])
+                ),
+                name="product_status_buyer_consistent",
+            ),
+            models.CheckConstraint(
+                condition=~models.Q(seller=models.F("reserved_buyer")),
+                name="product_no_self_buyer",
+            ),
+        ]
 
     def __str__(self):
         return self.title
