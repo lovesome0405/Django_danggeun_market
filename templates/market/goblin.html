@@ -1,6 +1,7 @@
-{# 황금고블린 레이어: 로그인 사용자에게만 base.html에서 include 된다. #}
+{# 황금고블린 레이어: 모든 화면에 include 된다. 비회원은 구경만 하고 적립은 로그인 후. #}
 <div class="goblin-layer"
      id="goblin-layer"
+     {% if not user.is_authenticated %}data-guest="1" data-login-url="{% url 'login' %}?next={{ request.get_full_path|urlencode }}"{% endif %}
      data-spawn-url="{% url 'goblin_spawn' %}"
      data-claim-url="{% url 'goblin_claim' %}"
      data-csrf="{{ csrf_token }}">

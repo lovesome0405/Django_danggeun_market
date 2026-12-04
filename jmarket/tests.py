@@ -8,6 +8,7 @@ import uuid
 from datetime import timedelta
 from unittest import mock, skipUnless
 
+from django.conf import settings
 from django.contrib.auth.models import User
 from django.db import connection
 from django.test import Client, TestCase, TransactionTestCase, override_settings
@@ -18,6 +19,7 @@ from . import pay
 from .models import (
     ChatMessage,
     ChatRoom,
+    GoblinAd,
     GoblinSpawn,
     PayTransaction,
     Product,
@@ -202,9 +204,41 @@ class GoblinViewTests(TestCase):
     def setUp(self):
         self.user = make_user("jusang")
 
-    def test_anonymous_spawn_returns_401_json(self):
+    def test_guest_spawn_shows_goblin_without_reward_or_ad(self):
+        # 로그인 안 한 방문자에게도 고블린은 지나가지만, 토큰·보상·광고 노출은 없다
+        seller = make_user("adseller")
+        product = Product.objects.create(seller=seller, title="광고 상품", price=1000)
+        ad = GoblinAd.objects.create(product=product, seller=seller, shows_left=5)
+
         response = self.client.post(reverse("goblin_spawn"))
+
+        self.assertEqual(response.status_code, 200)
+        data = response.json()
+        self.assertTrue(data["spawn"])
+        self.assertTrue(data["guest"])
+        self.assertNotIn("token", data)
+        self.assertIsNone(data["ad"])
+        low, high = settings.GOBLIN_INTERVAL
+        self.assertTrue(low <= data["retry_in"] <= high)
+        self.assertFalse(GoblinSpawn.objects.exists())
+        ad.refresh_from_db()
+        self.assertEqual(ad.shows_left, 5)
+
+    def test_guest_claim_still_needs_login(self):
+        response = self.client.post(reverse("goblin_claim"), {"token": str(uuid.uuid4())})
         self.assertEqual(response.status_code, 401)
+
+    def test_guest_page_has_goblin_layer_in_guest_mode(self):
+        response = self.client.get(reverse("main"))
+        self.assertContains(response, 'id="goblin-layer"')
+        self.assertContains(response, 'data-guest="1"')
+        self.assertContains(response, "market/js/goblin.js")
+
+    def test_member_page_goblin_layer_is_not_guest(self):
+        self.client.force_login(self.user)
+        response = self.client.get(reverse("main"))
+        self.assertContains(response, 'id="goblin-layer"')
+        self.assertNotContains(response, 'data-guest="1"')
 
     def test_spawn_then_claim_through_http(self):
         self.client.force_login(self.user)

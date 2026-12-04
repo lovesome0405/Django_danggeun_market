@@ -627,9 +627,9 @@ def _json_login_required(request):
 def goblin_spawn(request):
     """고블린을 내보낼지 서버가 결정한다. 금액은 알려주지 않는다."""
 
-    denied = _json_login_required(request)
-    if denied:
-        return denied
+    if not request.user.is_authenticated:
+        # 비회원에게도 지나가지만 보상이 없는 구경용 고블린
+        return JsonResponse(pay.guest_goblin())
 
     return JsonResponse(pay.spawn_goblin(request.user))
 

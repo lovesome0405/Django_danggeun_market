@@ -18,9 +18,7 @@
         <link rel="stylesheet" href="{% static 'market/css/level.css' %}">
         {% block extra_css %}{% endblock %}
         <script src="{% static 'market/js/common.js' %}" defer></script>
-        {% if user.is_authenticated %}
-            <script src="{% static 'market/js/goblin.js' %}" defer></script>
-        {% endif %}
+        <script src="{% static 'market/js/goblin.js' %}" defer></script>
         {% block extra_js %}{% endblock %}
     </head>
     <body class="{% block body_class %}portal-page{% endblock %}">
@@ -115,8 +113,8 @@
             <button class="button button-orange" type="button" data-close-dialog>확인</button>
         </dialog>
         {% block dialogs %}{% endblock %}
+        {% include 'market/goblin.html' %}
         {% if user.is_authenticated %}
-            {% include 'market/goblin.html' %}
             {% if attendance_exp %}
                 <p class="attendance-toast" role="status">오늘 첫 방문! 출석 경험치 +{{ attendance_exp }}</p>
             {% endif %}

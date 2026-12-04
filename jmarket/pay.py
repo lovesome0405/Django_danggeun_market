@@ -124,6 +124,22 @@ def spawn_goblin(user, now=None):
     }
 
 
+def guest_goblin():
+    """로그인 안 한 방문자용 고블린: 화면에 지나가기만 한다.
+
+    DB에 아무것도 남기지 않고 토큰·보상도 없으므로 잡아도 적립되지 않는다.
+    광고 노출은 돈을 내고 산 것이라, 무제한으로 만들 수 있는 비회원 요청에는 쓰지 않는다.
+    """
+    return {
+        "spawn": True,
+        "guest": True,
+        "rare": random.random() < settings.GOBLIN_RARE_CHANCE,
+        "lifetime": settings.GOBLIN_LIFETIME,
+        "retry_in": random.randint(*settings.GOBLIN_INTERVAL),
+        "ad": None,
+    }
+
+
 def _take_ad_for(user):
     """다른 판매자의 판매중 상품 광고 중 가장 오래된 것 하나를 꺼내 노출 1회를 쓴다."""
     ad = (

@@ -1,5 +1,9 @@
 /*
- * 황금고블린 이벤트 (로그인 사용자 전용)
+ * 황금고블린 이벤트
+ *
+ * 로그인 사용자: 잡으면 서버가 정한 당근페이가 적립된다.
+ * 비회원(data-guest): 고블린이 지나가기만 하고, 잡으면 로그인 안내를 띄운다.
+ *   비회원 출현 간격은 탭(sessionStorage)에 기억해 페이지를 옮길 때마다 나오지 않게 한다.
  *
  * 브라우저는 "언제 다시 물어볼지"만 기억한다. 고블린을 낼지, 보상이 얼마인지,
  * 클릭이 유효한지는 전부 서버가 결정한다.
@@ -22,6 +26,25 @@
   let adTitle = "";
 
   const won = (n) => `${Number(n).toLocaleString("ko-KR")}원`;
+  const isGuest = layer.dataset.guest === "1";
+  const GUEST_KEY = "goblin-guest-next";
+
+  // 저장소가 막힌 브라우저(시크릿 모드 등)에서도 고블린은 동작해야 한다
+  function guestWait() {
+    try {
+      const next = Number(sessionStorage.getItem(GUEST_KEY) || 0);
+      return Math.ceil((next - Date.now()) / 1000);
+    } catch (_) {
+      return 0;
+    }
+  }
+  function rememberGuestNext(seconds) {
+    try {
+      sessionStorage.setItem(GUEST_KEY, String(Date.now() + seconds * 1000));
+    } catch (_) {
+      /* 기억 못 해도 괜찮다 */
+    }
+  }
 
   async function post(url, body) {
     const response = await fetch(url, {
@@ -43,10 +66,15 @@
     // 안 보는 탭에서는 고블린을 낭비하지 않는다. 다시 보이면 바로 물어본다.
     if (document.hidden) return;
     if (token) return schedule(3); // 아직 화면에 고블린이 있으면 잠시 뒤에
+    if (isGuest) {
+      const wait = guestWait();
+      if (wait > 0) return schedule(wait);
+    }
     try {
       const { ok, data } = await post(layer.dataset.spawnUrl);
       if (!ok) return schedule(60);
       if (data.spawn) appear(data);
+      if (isGuest) rememberGuestNext(data.retry_in);
       schedule(data.retry_in);
     } catch (_) {
       schedule(30);
@@ -54,7 +82,8 @@
   }
 
   function appear(data) {
-    token = data.token;
+    // 비회원 고블린은 서버 토큰이 없어서 "화면에 있음" 표시만 한다
+    token = data.token || (data.guest ? "guest" : null);
     rare = Boolean(data.rare);
     goblin.classList.toggle("is-rare", rare);
     goblin.classList.remove("is-caught");
@@ -120,7 +149,7 @@
     sign.hidden = true;
   }
 
-  function toast(text, x, y, variant, link) {
+  function toast(text, x, y, variant, link, linkText = "상품 보러가기") {
     const note = document.createElement("div");
     note.className = `goblin-toast ${variant || ""}`.trim();
     note.setAttribute("role", "status");
@@ -129,7 +158,7 @@
       // 광고 고블린을 잡으면 상품으로 가는 링크를 잠시 보여준다
       const anchor = document.createElement("a");
       anchor.href = link;
-      anchor.textContent = "상품 보러가기";
+      anchor.textContent = linkText;
       note.append(" · ", anchor);
       note.classList.add("has-link");
     }
@@ -161,6 +190,18 @@
     const box = goblin.getBoundingClientRect();
     const x = box.left + box.width / 2;
     const y = box.top;
+    if (isGuest) {
+      toast(
+        "로그인하면 당근페이로 모을 수 있어요",
+        x,
+        y,
+        "is-guest",
+        layer.dataset.loginUrl,
+        "로그인하기",
+      );
+      setTimeout(vanish, 450);
+      return;
+    }
     try {
       const { ok, data } = await post(
         layer.dataset.claimUrl,
