@@ -1,0 +1,125 @@
+{% extends 'market/base.html' %}
+{% load static level_tags %}
+{% block title %}나의 당근 | 당근 UI 클론{% endblock %}
+{% block body_class %}wide-page{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="{% static 'market/css/product.css' %}"><link rel="stylesheet" href="{% static 'market/css/me.css' %}">{% endblock %}
+{% block content %}
+    <div class="me-page">
+        <section class="me-profile surface" aria-labelledby="me-title">
+            <span class="me-avatar" aria-hidden="true">
+                <svg class="icon">
+                    <use href="#icon-user" />
+                </svg>
+            </span>
+            <div class="me-name">
+                <h1 id="me-title">{{ user.first_name|default:user.username }}</h1>
+                <p>{{ user.date_joined|date:'Y년 n월' }} 가입</p>
+            </div>
+            <a class="me-wallet" href="{% url 'pay_wallet' %}">
+                <svg class="icon">
+                    <use href="#icon-coin" />
+                </svg>
+                <span>당근페이</span>
+                <strong>{{ wallet.balance|floatformat:'0g' }}원</strong>
+            </a>
+        </section>
+        <section class="level-card surface tier-{{ level.tier_key }}" aria-labelledby="level-title">
+            <div class="level-head">
+                <span class="level-emblem">{% include 'market/level_icon.html' with tier=level.tier_key %}</span>
+                <div>
+                    <h2 id="level-title">Lv.{{ level.level }} <span>{{ level.tier }}</span></h2>
+                    <p>
+                        {% if level.next %}
+                            다음 레벨까지 {{ level.to_next }} EXP
+                        {% else %}
+                            최고 레벨이에요!
+                        {% endif %}
+                    </p>
+                </div>
+                <strong class="level-exp">{{ level.exp }} <small>EXP</small></strong>
+            </div>
+            <div class="meter-track"
+                 role="progressbar"
+                 aria-label="다음 레벨까지 진행도"
+                 aria-valuemin="0"
+                 aria-valuemax="100"
+                 aria-valuenow="{{ level.percent }}">
+                <div class="meter-fill" style="width: {{ level.percent }}%"></div>
+            </div>
+            <ol class="tier-steps" aria-label="레벨 단계">
+                {% for key, name, start in tier_steps %}
+                    <li class="{% if key == level.tier_key %}is-current{% endif %}">
+                        {% include 'market/level_icon.html' with tier=key %}
+                        <span>{{ name }}<small>Lv.{{ start }}</small></span>
+                    </li>
+                {% endfor %}
+            </ol>
+            <div class="level-columns">
+                <section>
+                    <h3>받은 거래 후기</h3>
+                    <ul class="review-counts">
+                        <li class="is-best">최고예요 <b>{{ review_counts.best|default:0 }}</b></li>
+                        <li class="is-good">좋아요 <b>{{ review_counts.good|default:0 }}</b></li>
+                        <li class="is-bad">별로예요 <b>{{ review_counts.bad|default:0 }}</b></li>
+                    </ul>
+                    {% if reviews %}
+                        <ul class="review-list">
+                            {% for review in reviews %}
+                                <li>
+                                    <b>{{ review.reviewer.username }}</b> · {{ review.get_rating_display }}
+                                    {% if review.comment %}<p>{{ review.comment }}</p>{% endif %}
+                                    {% for label in review.praise_labels %}<span class="praise-chip">{{ label }}</span>{% endfor %}
+                                </li>
+                            {% endfor %}
+                        </ul>
+                    {% else %}
+                        <p class="level-empty">거래를 마치면 이웃이 후기를 남길 수 있어요.</p>
+                    {% endif %}
+                </section>
+                <section>
+                    <h3>경험치 내역</h3>
+                    {% if exp_logs %}
+                        <ul class="exp-list">
+                            {% for log in exp_logs %}
+                                <li>
+                                    <span>{{ log.get_kind_display }}{% if log.memo %} <small>{{ log.memo }}</small>{% endif %}</span>
+                                    <b class="{% if log.amount < 0 %}is-minus{% endif %}">{% if log.amount >= 0 %}+{% endif %}{{ log.amount }}</b>
+                                </li>
+                            {% endfor %}
+                        </ul>
+                    {% else %}
+                        <p class="level-empty">아직 경험치 내역이 없어요.</p>
+                    {% endif %}
+                    <p class="level-rules">거래완료 +30 · 후기 최고 +40 / 좋아요 +20 / 별로 −30 · 칭찬 1개 +5 · 출석 +5 · 판매글 +2(하루 5번)</p>
+                </section>
+            </div>
+        </section>
+        <section class="me-trades surface" aria-labelledby="trades-title">
+            <h2 id="trades-title" class="sr-only">거래 내역</h2>
+            <nav class="me-tabs" aria-label="거래 내역 분류">
+                {% for item in tabs %}
+                    <a href="?tab={{ item.key }}"
+                       {% if item.key == tab %}class="is-active" aria-current="page"{% endif %}>
+                        {{ item.label }} <span>{{ item.count }}</span>
+                    </a>
+                {% endfor %}
+            </nav>
+            {% if products %}
+                <div class="product-grid">
+                    {% for product in products %}
+                        {% include 'market/product_card.html' %}
+                    {% endfor %}
+                </div>
+            {% elif tab == 'selling' %}
+                {% url 'product_create' as create_url %}
+                {% include 'market/empty_state.html' with title='판매중인 상품이 없어요' description='안 쓰는 물건을 올려서 이웃과 거래해 보세요.' href=create_url action='판매글 작성' %}
+            {% elif tab == 'wish' %}
+                {% include 'market/empty_state.html' with icon='heart' title='관심 상품이 없어요' description='마음에 드는 상품에 하트를 눌러 모아보세요.' %}
+            {% elif tab == 'bought' %}
+                {% include 'market/empty_state.html' with title='아직 구매한 상품이 없어요' description='판매자가 거래완료를 누르면 여기에 쌓여요.' %}
+            {% else %}
+                {% include 'market/empty_state.html' with title='해당하는 상품이 없어요' description='채팅방에서 예약중·거래완료로 바꿀 수 있어요.' %}
+            {% endif %}
+        </section>
+    </div>
+{% endblock %}

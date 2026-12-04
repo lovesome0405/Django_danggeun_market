@@ -78,6 +78,18 @@ urlpatterns = [
         ),
     
         path(
+            "products/<int:product_id>/goblin-ad/",
+            views.goblin_ad_buy,
+            name="goblin_ad_buy"
+        ),
+
+        path(
+            "products/<int:product_id>/status/",
+            views.product_status,
+            name="product_status"
+        ),
+
+        path(
             "chats/",
             views.chat_list,
             name="chat_list"
@@ -99,6 +111,18 @@ urlpatterns = [
             "pay/",
             views.pay_wallet,
             name="pay_wallet"
+        ),
+
+        path(
+            "products/<int:product_id>/review/",
+            views.review_write,
+            name="review_write"
+        ),
+
+        path(
+            "me/",
+            views.my_page,
+            name="my_page"
         ),
 
         path(

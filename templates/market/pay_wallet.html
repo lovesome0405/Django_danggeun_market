@@ -53,12 +53,12 @@
                 <ul class="history-list">
                     {% for tx in transactions %}
                         <li class="history-item">
-                            <span class="history-icon is-{{ tx.kind }}" aria-hidden="true">
+                            <span class="history-icon is-{% if tx.kind == 'ad' %}send{% else %}{{ tx.kind }}{% endif %}" aria-hidden="true">
                                 {% if tx.kind == 'goblin' %}
                                     <svg class="icon">
                                         <use href="#icon-coin" />
                                     </svg>
-                                {% elif tx.kind == 'send' %}
+                                {% elif tx.kind == 'send' or tx.kind == 'ad' %}
                                     ↑
                                 {% else %}
                                     ↓
@@ -68,6 +68,8 @@
                                 <strong>
                                     {% if tx.kind == 'goblin' %}
                                         황금고블린 보상
+                                    {% elif tx.kind == 'ad' %}
+                                        고블린 광고 · {{ tx.product.title|default:'삭제된 상품' }}
                                     {% elif tx.kind == 'send' %}
                                         {{ tx.counterpart.username|default:'알 수 없음' }}님에게 송금
                                     {% else %}

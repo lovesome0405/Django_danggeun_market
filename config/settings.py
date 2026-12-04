@@ -198,3 +198,6 @@ GOBLIN_REWARD = (60, 200)    # 일반 고블린 보상(원)
 GOBLIN_RARE_REWARD = (250, 300)  # 희귀 고블린 보상(원)
 
 PAY_SEND_UNLOCK = 1000       # 송금 가능 최소 잔액(원)
+
+GOBLIN_AD_PRICE = 500        # 고블린 광고 가격(원)
+GOBLIN_AD_SHOWS = 5          # 광고 1회 구매당 노출 횟수

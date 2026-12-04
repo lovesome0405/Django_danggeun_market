@@ -22,6 +22,7 @@ from .models import (
     PayTransaction,
     Product,
     Wallet,
+    Wishlist,
 )
 
 
@@ -357,3 +358,362 @@ class HttpsProxyCsrfTests(TestCase):
             HTTP_X_FORWARDED_PROTO="https",
         )
         self.assertEqual(response.status_code, 302)
+
+
+# ───────────── A. 거래 상태 ─────────────
+
+from django.core.exceptions import PermissionDenied  # noqa: E402
+
+from . import trade  # noqa: E402
+
+
+class TradeStatusTests(TestCase):
+
+    def setUp(self):
+        self.seller = make_user("seller")
+        self.buyer = make_user("buyer")
+        self.product = Product.objects.create(
+            seller=self.seller, title="자전거", content="튼튼", region="역삼동", price=50000,
+        )
+        self.room = ChatRoom.objects.create(product=self.product, seller=self.seller, buyer=self.buyer)
+
+    def test_new_product_is_selling_without_buyer(self):
+        self.assertEqual(self.product.status, Product.STATUS_SELLING)
+        self.assertIsNone(self.product.reserved_buyer)
+
+    def test_reserve_then_complete_then_cannot_reopen(self):
+        trade.change_status(self.product, self.seller, Product.STATUS_RESERVED, buyer=self.buyer)
+        self.assertEqual(self.product.reserved_buyer, self.buyer)
+        trade.change_status(self.product, self.seller, Product.STATUS_SOLD)
+        self.assertEqual(Product.objects.get(id=self.product.id).status, Product.STATUS_SOLD)
+        with self.assertRaises(trade.TradeError):
+            trade.change_status(self.product, self.seller, Product.STATUS_SELLING)
+
+    def test_back_to_selling_clears_buyer(self):
+        trade.change_status(self.product, self.seller, Product.STATUS_RESERVED, buyer=self.buyer)
+        trade.change_status(self.product, self.seller, Product.STATUS_SELLING)
+        self.product.refresh_from_db()
+        self.assertEqual(self.product.status, Product.STATUS_SELLING)
+        self.assertIsNone(self.product.reserved_buyer)
+
+    def test_only_seller_can_change(self):
+        with self.assertRaises(PermissionDenied):
+            trade.change_status(self.product, self.buyer, Product.STATUS_RESERVED, buyer=self.buyer)
+
+    def test_reserving_needs_a_buyer_who_is_not_the_seller(self):
+        with self.assertRaises(trade.TradeError):
+            trade.change_status(self.product, self.seller, Product.STATUS_RESERVED)
+        with self.assertRaises(trade.TradeError):
+            trade.change_status(self.product, self.seller, Product.STATUS_RESERVED, buyer=self.seller)
+
+    def test_status_view_from_chat_room_sets_room_buyer(self):
+        self.client.force_login(self.seller)
+        response = self.client.post(
+            reverse("product_status", args=[self.product.id]),
+            {"status": "reserved", "room_id": self.room.id},
+        )
+        self.assertRedirects(response, reverse("chat_room", args=[self.room.id]))
+        self.product.refresh_from_db()
+        self.assertEqual((self.product.status, self.product.reserved_buyer), ("reserved", self.buyer))
+
+    def test_status_view_by_non_seller_is_403(self):
+        self.client.force_login(self.buyer)
+        response = self.client.post(reverse("product_status", args=[self.product.id]), {"status": "selling"})
+        self.assertEqual(response.status_code, 403)
+
+    def test_sold_product_blocks_new_chat_but_keeps_existing(self):
+        trade.change_status(self.product, self.seller, Product.STATUS_SOLD, buyer=self.buyer)
+        newcomer = make_user("newcomer")
+        self.client.force_login(newcomer)
+        response = self.client.get(reverse("chat_start", args=[self.product.id]))
+        self.assertRedirects(response, reverse("product_detail", args=[self.product.id]))
+        self.assertFalse(ChatRoom.objects.filter(buyer=newcomer).exists())
+        self.client.force_login(self.buyer)
+        response = self.client.get(reverse("chat_start", args=[self.product.id]))
+        self.assertRedirects(response, reverse("chat_room", args=[self.room.id]))
+
+    def test_list_can_hide_sold_and_shows_badges(self):
+        other = Product.objects.create(seller=self.seller, title="책상", content="원목", region="역삼동", price=1000)
+        trade.change_status(other, self.seller, Product.STATUS_SOLD, buyer=self.buyer)
+        response = self.client.get(reverse("product_list"))
+        self.assertContains(response, "거래완료")
+        response = self.client.get(reverse("product_list"), {"hide_sold": "1"})
+        self.assertNotContains(response, "책상")
+        self.assertContains(response, "자전거")
+
+
+# ───────────── ① 고블린 광고 ─────────────
+
+from .models import GoblinAd  # noqa: E402
+
+
+class GoblinAdTests(TestCase):
+
+    def setUp(self):
+        self.seller = make_user("seller")
+        self.viewer = make_user("viewer")
+        self.product = Product.objects.create(
+            seller=self.seller, title="캠핑의자", content="2회 사용", region="역삼동", price=20000,
+        )
+        self.now = timezone.now()
+
+    def fund(self, user, amount):
+        wallet = pay.get_wallet(user)
+        wallet.balance = amount
+        wallet.save()
+
+    def test_buying_ad_costs_500_for_5_shows(self):
+        self.fund(self.seller, 700)
+        ad = pay.buy_goblin_ad(self.seller, self.product)
+        self.assertEqual((ad.shows_left, ad.shows, ad.catches), (5, 0, 0))
+        self.assertEqual(pay.get_wallet(self.seller).balance, 200)
+        tx = PayTransaction.objects.get(user=self.seller)
+        self.assertEqual((tx.kind, tx.amount, tx.product), (PayTransaction.KIND_AD, -500, self.product))
+
+    def test_ad_purchase_rejections_keep_balance(self):
+        self.fund(self.seller, 499)
+        with self.assertRaises(pay.PayError):
+            pay.buy_goblin_ad(self.seller, self.product)
+        self.fund(self.viewer, 5000)
+        with self.assertRaises(pay.PayError):
+            pay.buy_goblin_ad(self.viewer, self.product)  # 남의 상품
+        self.fund(self.seller, 5000)
+        trade.change_status(self.product, self.seller, Product.STATUS_SOLD, buyer=self.viewer)
+        with self.assertRaises(pay.PayError):
+            pay.buy_goblin_ad(self.seller, self.product)  # 판매중 아님
+        self.assertEqual(pay.get_wallet(self.seller).balance, 5000)
+        self.assertEqual(pay.get_wallet(self.viewer).balance, 5000)
+
+    def test_other_users_goblin_carries_the_ad(self):
+        self.fund(self.seller, 500)
+        pay.buy_goblin_ad(self.seller, self.product)
+        result = pay.spawn_goblin(self.viewer, now=self.now)
+        self.assertEqual(result["ad"]["title"], "캠핑의자")
+        self.assertEqual(result["ad"]["url"], reverse("product_detail", args=[self.product.id]))
+        ad = GoblinAd.objects.get()
+        self.assertEqual((ad.shows_left, ad.shows), (4, 1))
+
+        claimed = pay.claim_goblin(self.viewer, result["token"], now=self.now + timedelta(seconds=2))
+        self.assertEqual(claimed["ad_url"], result["ad"]["url"])
+        self.assertEqual(GoblinAd.objects.get().catches, 1)
+
+    def test_seller_never_sees_own_ad_and_exhausted_ads_stop(self):
+        self.fund(self.seller, 500)
+        ad = pay.buy_goblin_ad(self.seller, self.product)
+        self.assertIsNone(pay.spawn_goblin(self.seller, now=self.now).get("ad"))
+        ad.shows_left = 0
+        ad.save()
+        self.assertIsNone(pay.spawn_goblin(self.viewer, now=self.now).get("ad"))
+
+    def test_buy_view_redirects_to_detail(self):
+        self.fund(self.seller, 600)
+        self.client.force_login(self.seller)
+        response = self.client.post(reverse("goblin_ad_buy", args=[self.product.id]))
+        self.assertRedirects(response, reverse("product_detail", args=[self.product.id]))
+        self.assertEqual(GoblinAd.objects.count(), 1)
+        response = self.client.get(reverse("product_detail", args=[self.product.id]))
+        self.assertEqual(response.context["ad_stats"]["shows_left"], 5)
+        self.assertContains(response, "남은 노출")
+
+
+class MyPageTests(TestCase):
+
+    def setUp(self):
+        self.me = make_user("me")
+        self.other = make_user("other")
+        make = lambda seller, title: Product.objects.create(
+            seller=seller, title=title, content="내용", region="역삼동", price=1000,
+        )
+        self.selling = make(self.me, "판매중상품")
+        self.reserved = make(self.me, "예약중상품")
+        self.sold = make(self.me, "완료상품")
+        self.bought = make(self.other, "내가산상품")
+        self.wished = make(self.other, "찜한상품")
+        trade.change_status(self.reserved, self.me, Product.STATUS_RESERVED, buyer=self.other)
+        trade.change_status(self.sold, self.me, Product.STATUS_SOLD, buyer=self.other)
+        trade.change_status(self.bought, self.other, Product.STATUS_SOLD, buyer=self.me)
+        Wishlist.objects.create(user=self.me, product=self.wished)
+        self.client.force_login(self.me)
+
+    def titles(self, tab=None):
+        url = reverse("my_page") + (f"?tab={tab}" if tab else "")
+        response = self.client.get(url)
+        self.assertEqual(response.status_code, 200)
+        return [p.title for p in response.context["products"]]
+
+    def test_login_required(self):
+        self.client.logout()
+        response = self.client.get(reverse("my_page"))
+        self.assertEqual(response.status_code, 302)
+
+    def test_default_tab_is_selling(self):
+        self.assertEqual(self.titles(), ["판매중상품"])
+
+    def test_each_tab_lists_its_products(self):
+        self.assertEqual(self.titles("reserved"), ["예약중상품"])
+        self.assertEqual(self.titles("sold"), ["완료상품"])
+        self.assertEqual(self.titles("bought"), ["내가산상품"])
+        self.assertEqual(self.titles("wish"), ["찜한상품"])
+
+    def test_reserved_for_me_is_not_bought_yet(self):
+        trade.change_status(self.wished, self.other, Product.STATUS_RESERVED, buyer=self.me)
+        self.assertEqual(self.titles("bought"), ["내가산상품"])
+
+    def test_unknown_tab_falls_back_and_counts_shown(self):
+        response = self.client.get(reverse("my_page") + "?tab=hack")
+        self.assertEqual(response.context["tab"], "selling")
+        counts = {t["key"]: t["count"] for t in response.context["tabs"]}
+        self.assertEqual(counts, {"selling": 1, "reserved": 1, "sold": 1, "bought": 1, "wish": 1})
+        self.assertContains(response, reverse("pay_wallet"))
+
+
+from . import level  # noqa: E402
+from .models import ExpLog, TradeReview, UserLevel  # noqa: E402
+
+
+class LevelFormulaTests(TestCase):
+
+    def test_level_thresholds(self):
+        self.assertEqual(level.level_info(0)["level"], 1)
+        self.assertEqual(level.level_info(49)["level"], 1)
+        self.assertEqual(level.level_info(50)["level"], 2)
+        self.assertEqual(level.level_info(500)["level"], 5)
+        self.assertEqual(level.level_info(2250)["level"], 10)
+
+    def test_tiers_and_progress(self):
+        info = level.level_info(75)  # Lv.2: 50 → 150
+        self.assertEqual((info["floor"], info["next"], info["percent"]), (50, 150, 25))
+        self.assertEqual(level.level_info(0)["tier_key"], "seed")
+        self.assertEqual(level.level_info(500)["tier"], "새싹")
+        self.assertEqual(level.level_info(2250)["tier_key"], "carrot")
+        self.assertEqual(level.level_info(25 * 15 * 14)["tier_key"], "bigcarrot")
+        self.assertEqual(level.level_info(25 * 20 * 19)["tier_key"], "golden")
+
+    def test_max_level_30(self):
+        info = level.level_info(10 ** 7)
+        self.assertEqual(info["level"], 30)
+        self.assertIsNone(info["next"])
+        self.assertEqual(info["percent"], 100)
+
+
+class ExpRulesTests(TestCase):
+
+    def setUp(self):
+        self.seller = make_user("seller")
+        self.buyer = make_user("buyer")
+        self.product = Product.objects.create(
+            seller=self.seller, title="자전거", content="튼튼", region="역삼동", price=50000,
+        )
+
+    def exp(self, user):
+        return UserLevel.objects.get_or_create(user=user)[0].exp
+
+    def test_exp_never_below_zero(self):
+        level.add_exp(self.seller, ExpLog.KIND_REVIEW, 10)
+        level.add_exp(self.seller, ExpLog.KIND_REVIEW, -30)
+        level.add_exp(self.seller, ExpLog.KIND_REVIEW, -30)
+        self.assertEqual(self.exp(self.seller), 0)
+        self.assertEqual(
+            list(self.seller.exp_logs.order_by("id").values_list("amount", flat=True)), [10, -10, 0]
+        )
+
+    def test_trade_complete_gives_both_30_once(self):
+        trade.change_status(self.product, self.seller, Product.STATUS_SOLD, buyer=self.buyer)
+        self.assertEqual(self.exp(self.seller), 30)
+        self.assertEqual(self.exp(self.buyer), 30)
+        level.reward_trade(self.product)  # 두 번 불려도 한 번만
+        self.assertEqual(self.exp(self.seller), 30)
+
+    def test_attendance_once_a_day(self):
+        self.assertEqual(level.daily_attendance(self.buyer), 5)
+        self.assertEqual(level.daily_attendance(self.buyer), 0)
+        self.assertEqual(self.exp(self.buyer), 5)
+        tomorrow = timezone.now() + timedelta(days=1)
+        self.assertEqual(level.daily_attendance(self.buyer, now=tomorrow), 5)
+        self.assertEqual(self.exp(self.buyer), 10)
+
+    def test_post_reward_max_five_a_day(self):
+        for _ in range(7):
+            level.reward_post(self.seller)
+        self.assertEqual(self.exp(self.seller), 10)
+
+    def test_product_create_view_rewards_post(self):
+        self.client.force_login(self.seller)
+        self.client.post(reverse("product_create"), {
+            "title": "책상", "content": "튼튼해요", "region": "역삼동", "price": 1000,
+        })
+        self.assertEqual(Product.objects.filter(title="책상").count(), 1)
+        self.assertEqual(self.exp(self.seller), 2)
+
+
+class TradeReviewTests(TestCase):
+
+    def setUp(self):
+        self.seller = make_user("seller")
+        self.buyer = make_user("buyer")
+        self.stranger = make_user("stranger")
+        self.product = Product.objects.create(
+            seller=self.seller, title="자전거", content="튼튼", region="역삼동", price=50000,
+        )
+        self.url = reverse("review_write", args=[self.product.id])
+
+    def complete(self):
+        trade.change_status(self.product, self.seller, Product.STATUS_SOLD, buyer=self.buyer)
+
+    def exp(self, user):
+        return UserLevel.objects.get_or_create(user=user)[0].exp
+
+    def test_review_before_sold_is_rejected(self):
+        trade.change_status(self.product, self.seller, Product.STATUS_RESERVED, buyer=self.buyer)
+        self.client.force_login(self.buyer)
+        response = self.client.post(self.url, {"rating": "best"})
+        self.assertRedirects(response, reverse("product_detail", args=[self.product.id]))
+        self.assertFalse(TradeReview.objects.exists())
+
+    def test_buyer_reviews_seller_with_praise(self):
+        self.complete()
+        self.client.force_login(self.buyer)
+        self.assertEqual(self.client.get(self.url).status_code, 200)
+        self.client.post(self.url, {
+            "rating": "best", "praise_time": "on", "praise_kind": "on", "comment": "친절해요",
+        })
+        review = TradeReview.objects.get()
+        self.assertEqual((review.reviewer, review.reviewee), (self.buyer, self.seller))
+        self.assertEqual(self.exp(self.seller), 30 + 40 + 5 + 5)
+        self.assertEqual(self.exp(self.buyer), 30 + 5)  # 거래 + 폼을 연 날의 출석
+
+    def test_bad_rating_lowers_and_ignores_praise(self):
+        self.complete()
+        self.client.force_login(self.seller)
+        self.client.post(self.url, {"rating": "bad", "praise_time": "on"})
+        self.assertEqual(self.exp(self.buyer), 0)
+        self.assertFalse(TradeReview.objects.get().praise_time)
+
+    def test_duplicate_review_rejected(self):
+        self.complete()
+        self.client.force_login(self.buyer)
+        self.client.post(self.url, {"rating": "good"})
+        self.client.post(self.url, {"rating": "best"})
+        self.assertEqual(TradeReview.objects.count(), 1)
+        self.assertEqual(self.exp(self.seller), 30 + 20)
+
+    def test_stranger_cannot_review(self):
+        self.complete()
+        self.client.force_login(self.stranger)
+        self.assertEqual(self.client.post(self.url, {"rating": "best"}).status_code, 403)
+        self.assertFalse(TradeReview.objects.exists())
+
+    def test_invalid_rating_shows_form_again(self):
+        self.complete()
+        self.client.force_login(self.buyer)
+        response = self.client.post(self.url, {"rating": "great"})
+        self.assertEqual(response.status_code, 200)
+        self.assertFalse(TradeReview.objects.exists())
+
+    def test_level_shown_on_detail_and_me(self):
+        self.complete()
+        self.client.force_login(self.buyer)
+        response = self.client.get(reverse("product_detail", args=[self.product.id]))
+        self.assertContains(response, "Lv.1")
+        response = self.client.get(reverse("my_page"))
+        self.assertEqual(response.context["level"]["exp"], 35)  # 거래 30 + 출석 5

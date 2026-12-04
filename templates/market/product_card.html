@@ -17,6 +17,7 @@
         <a href="{% url 'product_detail' product.id %}">{{ product.title }}</a>
     </h3>
     <p class="card-price">
+        {% if product.status != 'selling' %}<span class="status-badge is-{{ product.status }}">{{ product.get_status_display }}</span>{% endif %}
         {% if product.price == 0 %}
             나눔
         {% else %}

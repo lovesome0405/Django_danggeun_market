@@ -16,10 +16,11 @@ from datetime import datetime, time, timedelta
 
 from django.conf import settings
 from django.db import transaction
-from django.db.models import Sum
+from django.db.models import F, Sum
+from django.urls import reverse
 from django.utils import timezone
 
-from .models import ChatMessage, GoblinSpawn, PayTransaction, Wallet
+from .models import ChatMessage, GoblinAd, GoblinSpawn, PayTransaction, Product, Wallet
 
 
 class PayError(Exception):
@@ -89,6 +90,8 @@ def spawn_goblin(user, now=None):
             settings.GOBLIN_RARE_REWARD if is_rare else settings.GOBLIN_REWARD
         )
 
+        ad = _take_ad_for(user)
+
         spawn = GoblinSpawn.objects.create(
             user=user,
             token=uuid.uuid4(),
@@ -98,6 +101,7 @@ def spawn_goblin(user, now=None):
             expires_at=now + timedelta(
                 seconds=settings.GOBLIN_LIFETIME + settings.GOBLIN_CLAIM_GRACE
             ),
+            ad=ad,
         )
 
         interval = random.randint(*settings.GOBLIN_INTERVAL)
@@ -110,7 +114,73 @@ def spawn_goblin(user, now=None):
         "rare": is_rare,
         "lifetime": settings.GOBLIN_LIFETIME,
         "retry_in": interval,
+        "ad": _ad_payload(ad),
     }
+
+
+def _take_ad_for(user):
+    """다른 판매자의 판매중 상품 광고 중 가장 오래된 것 하나를 꺼내 노출 1회를 쓴다."""
+    ad = (
+        GoblinAd.objects.select_for_update()
+        .filter(shows_left__gt=0, product__status=Product.STATUS_SELLING)
+        .exclude(seller=user)
+        .select_related("product")
+        .order_by("created_at", "id")
+        .first()
+    )
+    if ad is None:
+        return None
+    ad.shows_left -= 1
+    ad.shows += 1
+    ad.save(update_fields=["shows_left", "shows"])
+    return ad
+
+
+def _ad_payload(ad):
+    if ad is None:
+        return None
+    product = ad.product
+    return {
+        "title": product.title,
+        "price": product.price,
+        "image_url": product.image_url or "",
+        "url": reverse("product_detail", args=[product.id]),
+    }
+
+
+def buy_goblin_ad(user, product):
+    """판매중인 내 상품에 고블린 광고를 산다: GOBLIN_AD_PRICE원 → 노출 GOBLIN_AD_SHOWS회."""
+
+    if product.seller_id != user.id:
+        raise PayError("내 상품에만 광고할 수 있어요.")
+    if product.status != Product.STATUS_SELLING:
+        raise PayError("판매중인 상품만 광고할 수 있어요.")
+
+    price = settings.GOBLIN_AD_PRICE
+
+    with transaction.atomic():
+        wallet = _lock_wallet(user)
+        if wallet.balance < price:
+            raise PayError(
+                f"고블린 광고는 {price:,}원이에요. (현재 {wallet.balance:,}원)"
+            )
+
+        wallet.balance -= price
+        wallet.save(update_fields=["balance"])
+
+        PayTransaction.objects.create(
+            user=user,
+            kind=PayTransaction.KIND_AD,
+            amount=-price,
+            balance_after=wallet.balance,
+            product=product,
+        )
+
+        return GoblinAd.objects.create(
+            product=product,
+            seller=user,
+            shows_left=settings.GOBLIN_AD_SHOWS,
+        )
 
 
 def claim_goblin(user, token, now=None):
@@ -161,10 +231,16 @@ def claim_goblin(user, token, now=None):
         spawn.claimed_at = now
         spawn.save(update_fields=["claimed_at"])
 
+        ad_url = None
+        if spawn.ad_id:
+            GoblinAd.objects.filter(id=spawn.ad_id).update(catches=F("catches") + 1)
+            ad_url = reverse("product_detail", args=[spawn.ad.product_id])
+
     return {
         "amount": amount,
         "balance": wallet.balance,
         "rare": spawn.is_rare,
+        "ad_url": ad_url,
     }
 
 

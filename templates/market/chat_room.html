@@ -1,5 +1,5 @@
 {% extends 'market/base.html' %}
-{% load static %}
+{% load static level_tags %}
 {% block title %}{{ room.product.title }} 채팅 | 학습용 클론{% endblock %}
 {% block body_class %}wide-page chat-page{% endblock %}
 {% block extra_css %}
@@ -38,6 +38,7 @@
             <h3>{{ room.product.title }}</h3>
             <strong class="room-product-price">{{ room.product.price|floatformat:'0g' }}원</strong>
             <p>{{ room.product.region }}</p>
+            {% include 'market/chat_trade_state.html' %}
             <dl>
                 <div>
                     <dt>판매자</dt>
@@ -70,11 +71,8 @@
             </span>
             <div>
                 <h1>
-                    {% if user == room.seller %}
-                        {{ room.buyer.username }}
-                    {% else %}
-                        {{ room.seller.username }}
-                    {% endif %}
+                    {{ partner.username }}
+                    {% level_badge partner %}
                 </h1>
                 <p>{{ room.product.region }}</p>
             </div>
@@ -90,6 +88,9 @@
                 <use href="#icon-chevron" />
             </svg>
         </a>
+        <div class="chat-mobile-trade">
+            {% include 'market/chat_trade_state.html' %}
+        </div>
         <div id="chat-log"
              class="chat-log"
              role="log"
