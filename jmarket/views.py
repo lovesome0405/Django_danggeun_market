@@ -630,6 +630,56 @@ def goblin_ad_buy(request, product_id):
     return redirect("product_detail", product_id=product.id)
 
 
+MY_PAGE_TABS = (
+    ("selling", "판매중"),
+    ("reserved", "예약중"),
+    ("sold", "거래완료"),
+    ("bought", "구매내역"),
+    ("wish", "관심목록"),
+)
+
+
+def _my_products(user, key):
+    """나의 당근 탭별 상품 쿼리셋"""
+
+    if key in ("selling", "reserved", "sold"):
+        return Product.objects.filter(seller=user, status=key)
+    if key == "bought":
+        # 예약만 된 상품은 아직 산 게 아니다
+        return Product.objects.filter(reserved_buyer=user, status=Product.STATUS_SOLD)
+    return Product.objects.filter(wishlists__user=user)
+
+
+@login_required
+def my_page(request):
+
+    keys = [key for key, _ in MY_PAGE_TABS]
+    tab = request.GET.get("tab")
+    if tab not in keys:
+        tab = "selling"
+
+    tabs = [
+        {"key": key, "label": label, "count": _my_products(request.user, key).count()}
+        for key, label in MY_PAGE_TABS
+    ]
+    products = (
+        _my_products(request.user, tab)
+        .select_related("seller")
+        .order_by("-updated_at", "-id")
+    )
+
+    return render(
+        request,
+        "market/my_page.html",
+        {
+            "tab": tab,
+            "tabs": tabs,
+            "products": products,
+            "wallet": pay.get_wallet(request.user),
+        }
+    )
+
+
 @login_required
 def pay_wallet(request):
 

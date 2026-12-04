@@ -22,6 +22,7 @@ from .models import (
     PayTransaction,
     Product,
     Wallet,
+    Wishlist,
 )
 
 
@@ -513,3 +514,54 @@ class GoblinAdTests(TestCase):
         response = self.client.get(reverse("product_detail", args=[self.product.id]))
         self.assertEqual(response.context["ad_stats"]["shows_left"], 5)
         self.assertContains(response, "남은 노출")
+
+
+class MyPageTests(TestCase):
+
+    def setUp(self):
+        self.me = make_user("me")
+        self.other = make_user("other")
+        make = lambda seller, title: Product.objects.create(
+            seller=seller, title=title, content="내용", region="역삼동", price=1000,
+        )
+        self.selling = make(self.me, "판매중상품")
+        self.reserved = make(self.me, "예약중상품")
+        self.sold = make(self.me, "완료상품")
+        self.bought = make(self.other, "내가산상품")
+        self.wished = make(self.other, "찜한상품")
+        trade.change_status(self.reserved, self.me, Product.STATUS_RESERVED, buyer=self.other)
+        trade.change_status(self.sold, self.me, Product.STATUS_SOLD, buyer=self.other)
+        trade.change_status(self.bought, self.other, Product.STATUS_SOLD, buyer=self.me)
+        Wishlist.objects.create(user=self.me, product=self.wished)
+        self.client.force_login(self.me)
+
+    def titles(self, tab=None):
+        url = reverse("my_page") + (f"?tab={tab}" if tab else "")
+        response = self.client.get(url)
+        self.assertEqual(response.status_code, 200)
+        return [p.title for p in response.context["products"]]
+
+    def test_login_required(self):
+        self.client.logout()
+        response = self.client.get(reverse("my_page"))
+        self.assertEqual(response.status_code, 302)
+
+    def test_default_tab_is_selling(self):
+        self.assertEqual(self.titles(), ["판매중상품"])
+
+    def test_each_tab_lists_its_products(self):
+        self.assertEqual(self.titles("reserved"), ["예약중상품"])
+        self.assertEqual(self.titles("sold"), ["완료상품"])
+        self.assertEqual(self.titles("bought"), ["내가산상품"])
+        self.assertEqual(self.titles("wish"), ["찜한상품"])
+
+    def test_reserved_for_me_is_not_bought_yet(self):
+        trade.change_status(self.wished, self.other, Product.STATUS_RESERVED, buyer=self.me)
+        self.assertEqual(self.titles("bought"), ["내가산상품"])
+
+    def test_unknown_tab_falls_back_and_counts_shown(self):
+        response = self.client.get(reverse("my_page") + "?tab=hack")
+        self.assertEqual(response.context["tab"], "selling")
+        counts = {t["key"]: t["count"] for t in response.context["tabs"]}
+        self.assertEqual(counts, {"selling": 1, "reserved": 1, "sold": 1, "bought": 1, "wish": 1})
+        self.assertContains(response, reverse("pay_wallet"))

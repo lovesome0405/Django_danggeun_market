@@ -114,6 +114,12 @@ urlpatterns = [
         ),
 
         path(
+            "me/",
+            views.my_page,
+            name="my_page"
+        ),
+
+        path(
             "pay/balance/",
             views.pay_balance,
             name="pay_balance"

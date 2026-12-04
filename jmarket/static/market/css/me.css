@@ -1,0 +1,131 @@
+/* ───────── 나의 당근 ───────── */
+.me-page {
+  width: 940px;
+  max-width: calc(100% - 48px);
+  margin: 8px auto 80px;
+  display: grid;
+  gap: 16px;
+}
+.me-profile {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 24px 28px;
+}
+.me-avatar {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  background: #e9ecef;
+  color: #b0b6bf;
+}
+.me-avatar .icon {
+  width: 34px;
+  height: 34px;
+}
+.me-name {
+  flex: 1;
+  min-width: 0;
+}
+.me-name h1 {
+  margin: 0;
+  font-size: 22px;
+  font-weight: 800;
+  overflow-wrap: anywhere;
+}
+.me-name p {
+  margin: 2px 0 0;
+  font-size: 13px;
+  color: var(--muted);
+}
+.me-wallet {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 10px 16px;
+  border: 1px solid #f3d27a;
+  border-radius: 999px;
+  background: #fff8e1;
+  color: #8a5600;
+  font-size: 13px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.me-wallet strong {
+  font-size: 15px;
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+}
+.me-wallet .icon {
+  width: 18px;
+  height: 18px;
+}
+.me-wallet:hover {
+  background: #fff1c2;
+}
+.me-trades {
+  padding: 8px 28px 28px;
+}
+.me-tabs {
+  display: flex;
+  gap: 4px;
+  margin: 0 -8px 22px;
+  border-bottom: 1px solid var(--line);
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.me-tabs a {
+  flex: none;
+  padding: 14px 10px 12px;
+  border-bottom: 2px solid transparent;
+  margin-bottom: -1px;
+  color: var(--muted);
+  font-size: 15px;
+  font-weight: 700;
+}
+.me-tabs a span {
+  margin-left: 2px;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+.me-tabs a:hover {
+  color: var(--text);
+}
+.me-tabs a.is-active {
+  color: var(--text);
+  border-bottom-color: var(--text);
+}
+.me-tabs a.is-active span {
+  color: var(--orange);
+}
+
+@media (max-width: 768px) {
+  .me-page {
+    max-width: calc(100% - 32px);
+  }
+  .me-profile {
+    flex-wrap: wrap;
+    padding: 20px;
+  }
+  .me-wallet {
+    width: 100%;
+    justify-content: center;
+  }
+  .me-trades {
+    padding: 4px 16px 20px;
+  }
+  .me-tabs {
+    gap: 0;
+    margin-inline: -4px;
+  }
+  .me-tabs a {
+    padding-inline: 5px;
+    font-size: 14px;
+  }
+  .me-tabs a span {
+    font-size: 12px;
+  }
+}

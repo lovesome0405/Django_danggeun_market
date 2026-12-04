@@ -1,0 +1,54 @@
+{% extends 'market/base.html' %}
+{% load static %}
+{% block title %}나의 당근 | 당근 UI 클론{% endblock %}
+{% block body_class %}wide-page{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="{% static 'market/css/product.css' %}"><link rel="stylesheet" href="{% static 'market/css/me.css' %}">{% endblock %}
+{% block content %}
+    <div class="me-page">
+        <section class="me-profile surface" aria-labelledby="me-title">
+            <span class="me-avatar" aria-hidden="true">
+                <svg class="icon">
+                    <use href="#icon-user" />
+                </svg>
+            </span>
+            <div class="me-name">
+                <h1 id="me-title">{{ user.first_name|default:user.username }}</h1>
+                <p>{{ user.date_joined|date:'Y년 n월' }} 가입</p>
+            </div>
+            <a class="me-wallet" href="{% url 'pay_wallet' %}">
+                <svg class="icon">
+                    <use href="#icon-coin" />
+                </svg>
+                <span>당근페이</span>
+                <strong>{{ wallet.balance|floatformat:'0g' }}원</strong>
+            </a>
+        </section>
+        <section class="me-trades surface" aria-labelledby="trades-title">
+            <h2 id="trades-title" class="sr-only">거래 내역</h2>
+            <nav class="me-tabs" aria-label="거래 내역 분류">
+                {% for item in tabs %}
+                    <a href="?tab={{ item.key }}"
+                       {% if item.key == tab %}class="is-active" aria-current="page"{% endif %}>
+                        {{ item.label }} <span>{{ item.count }}</span>
+                    </a>
+                {% endfor %}
+            </nav>
+            {% if products %}
+                <div class="product-grid">
+                    {% for product in products %}
+                        {% include 'market/product_card.html' %}
+                    {% endfor %}
+                </div>
+            {% elif tab == 'selling' %}
+                {% url 'product_create' as create_url %}
+                {% include 'market/empty_state.html' with title='판매중인 상품이 없어요' description='안 쓰는 물건을 올려서 이웃과 거래해 보세요.' href=create_url action='판매글 작성' %}
+            {% elif tab == 'wish' %}
+                {% include 'market/empty_state.html' with icon='heart' title='관심 상품이 없어요' description='마음에 드는 상품에 하트를 눌러 모아보세요.' %}
+            {% elif tab == 'bought' %}
+                {% include 'market/empty_state.html' with title='아직 구매한 상품이 없어요' description='판매자가 거래완료를 누르면 여기에 쌓여요.' %}
+            {% else %}
+                {% include 'market/empty_state.html' with title='해당하는 상품이 없어요' description='채팅방에서 예약중·거래완료로 바꿀 수 있어요.' %}
+            {% endif %}
+        </section>
+    </div>
+{% endblock %}

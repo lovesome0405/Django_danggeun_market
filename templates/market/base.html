@@ -80,7 +80,7 @@
                                     <span>{{ user.first_name|default:user.username }}</span>
                                 </summary>
                                 <div>
-                                    <strong>{{ user.username }}</strong><a href="{% url 'pay_wallet' %}">내 당근페이</a><a href="{% url 'product_create' %}">판매글 작성</a>
+                                    <strong>{{ user.username }}</strong><a href="{% url 'my_page' %}">나의 당근</a><a href="{% url 'pay_wallet' %}">내 당근페이</a><a href="{% url 'product_create' %}">판매글 작성</a>
                                     <form method="post" action="{% url 'logout' %}">
                                         {% csrf_token %}
                                         <button type="submit">로그아웃</button>
