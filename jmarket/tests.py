@@ -775,3 +775,24 @@ class TradeReviewTests(TestCase):
         self.assertContains(response, "Lv.1")
         response = self.client.get(reverse("my_page"))
         self.assertEqual(response.context["level"]["exp"], 35)  # 거래 30 + 출석 5
+
+
+class HealthzTests(TestCase):
+    """외부 크론이 Render 무료 서버를 깨워 두려고 찌르는 주소."""
+
+    def test_healthz_is_light_and_public(self):
+        with self.assertNumQueries(0):
+            res = self.client.get(reverse("healthz"))
+        self.assertEqual(res.status_code, 200)
+        self.assertEqual(res.content, b"ok")
+        self.assertIn("no-cache", res["Cache-Control"])
+        self.assertNotIn("sessionid", res.cookies)
+
+    def test_healthz_accepts_head(self):
+        # UptimeRobot 같은 모니터는 기본으로 HEAD 요청을 보낸다
+        res = self.client.head(reverse("healthz"))
+        self.assertEqual(res.status_code, 200)
+
+    def test_healthz_rejects_post(self):
+        res = self.client.post(reverse("healthz"))
+        self.assertEqual(res.status_code, 405)

@@ -11,7 +11,9 @@ from channels.layers import get_channel_layer
 from django.conf import settings
 from django.contrib.auth.decorators import login_required
 from django.http import JsonResponse
-from django.views.decorators.http import require_POST
+from django.http import HttpResponse
+from django.views.decorators.cache import never_cache
+from django.views.decorators.http import require_POST, require_safe
 from django.core.exceptions import PermissionDenied
 from django.core.paginator import Paginator
 from django.db import transaction
@@ -809,3 +811,16 @@ def pay_wallet(request):
         }
     )
 
+
+
+
+@never_cache
+@require_safe
+def healthz(request):
+    """서버가 살아 있는지만 알려준다.
+
+    Render 무료 인스턴스는 15분간 요청이 없으면 잠들기 때문에
+    외부 무료 크론(cron-job.org 등)이 10분마다 이 주소를 찌른다.
+    DB·세션·템플릿을 건드리지 않아 아주 가볍다.
+    """
+    return HttpResponse("ok", content_type="text/plain")
