@@ -25,10 +25,7 @@ load_dotenv(BASE_DIR / ".env")
 # SECURITY WARNING: keep the secret key used in production secret!
 
 
-# SECURITY WARNING: don't run with debug turned on in production!
-DEBUG = True
-
-ALLOWED_HOSTS = []
+# DEBUG / ALLOWED_HOSTS / SECRET_KEY는 아래 "환경변수" 구역에서 정한다.
 
 
 # Application definition
@@ -152,12 +149,6 @@ CHANNEL_LAYERS = {
 
 }
 
-ALLOWED_HOSTS = [
-    '127.0.0.1',
-    'localhost',
-    '192.168.5.166',
-]
-
 # 환경변수
 SECRET_KEY = os.getenv("SECRET_KEY")
 
@@ -177,14 +168,17 @@ render_host = os.getenv(
     "RENDER_EXTERNAL_HOSTNAME"
 )
 
+CSRF_TRUSTED_ORIGINS = []
+
 if render_host:
     ALLOWED_HOSTS.append(render_host)
+    CSRF_TRUSTED_ORIGINS.append(f"https://{render_host}")
 
+# Render는 앞단 프록시에서 HTTPS를 처리하고 Django에는 http로 넘긴다.
+# 프록시가 붙여주는 X-Forwarded-Proto를 믿어야 https 요청으로 인식해
+# 로그인 등 POST가 CSRF 출처 검사에서 403으로 막히지 않는다.
+SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
 
-# Static 설정
-STATIC_URL = "/static/"
-
-STATIC_ROOT = BASE_DIR / "staticfiles"
 
 # 황금고블린 / 가상 당근페이 (실제 돈과 무관한 시뮬레이션)
 GOBLIN_DEMO_MODE = os.getenv(

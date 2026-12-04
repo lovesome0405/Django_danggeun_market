@@ -10,7 +10,7 @@ from unittest import mock, skipUnless
 
 from django.contrib.auth.models import User
 from django.db import connection
-from django.test import TestCase, TransactionTestCase, override_settings
+from django.test import Client, TestCase, TransactionTestCase, override_settings
 from django.urls import reverse
 from django.utils import timezone
 
@@ -338,3 +338,22 @@ class RowLevelSecurityTests(TestCase):
         wallet.balance = 10
         wallet.save()
         self.assertEqual(Wallet.objects.get(user=user).balance, 10)
+
+
+class HttpsProxyCsrfTests(TestCase):
+    """Render는 앞단 프록시에서 HTTPS를 처리하고 Django에는 http로 넘긴다.
+    X-Forwarded-Proto를 믿지 않으면 https Origin이 '다른 출처'로 보여 로그인 POST가 403이 된다."""
+
+    def test_login_post_behind_https_proxy_passes_csrf(self):
+        make_user("jusang")
+        client = Client(enforce_csrf_checks=True)
+        client.get(reverse("login"))
+        token = client.cookies["csrftoken"].value
+        response = client.post(
+            reverse("login"),
+            {"csrfmiddlewaretoken": token, "username": "jusang", "password": "pw-12345678"},
+            HTTP_HOST="testserver",  # 실제 브라우저는 항상 Host 헤더를 보낸다
+            HTTP_ORIGIN="https://testserver",
+            HTTP_X_FORWARDED_PROTO="https",
+        )
+        self.assertEqual(response.status_code, 302)
